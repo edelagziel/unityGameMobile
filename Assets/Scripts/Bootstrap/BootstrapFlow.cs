@@ -27,6 +27,8 @@ namespace Game.Bootstrap
 
         public async Awaitable StartAsync(CancellationToken cancellation)
         {
+            Application.targetFrameRate = 30;
+
             for (var i = 0; i < services.Count; i++)
             {
                 await services[i].InitializeAsync(cancellation);
