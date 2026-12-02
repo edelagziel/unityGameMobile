@@ -5,6 +5,10 @@
 **Frame rate during both captures:** Unity's default on Android, 30 fps (33.3 ms budget). `targetFrameRate` was not changed between the two captures.
 **Same moment, both times:** on the Skill Tree screen, tap the tree title (**"Tree >"**) to switch to another tree.
 
+**Captured on the phone, not in the Editor.** In most screenshots below the Profiler's target menu reads *Play Mode*, because it had switched back by the time we took them, after the recording. Every frame in them was recorded from the phone. The Hierarchy has no `EditorLoop` row, and the render thread calls `GfxDeviceVK.Present` (Vulkan on Android), while our Editor runs on DirectX 12. Below, the Profiler is connected to the phone (`samsung_SM-G988B - Battle Forge`) during the "before" session. The "after" Timeline further down shows the same target.
+
+![Before session: the Profiler connected to the phone](docs/performance/before-phone-connected.png)
+
 ## The problem: what the player sees
 
 Every tap on the tree title made the Skill Tree hitch. The tap frame used all of its 33.3 ms on the main thread and went past the budget, so the previous picture stayed on screen for an extra refresh. On this fast phone that is one late frame. A weaker phone does the same work more slowly, so the hitch gets longer.
