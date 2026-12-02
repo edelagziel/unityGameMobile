@@ -10,12 +10,14 @@ namespace Game.ScreenNavigation
 {
     public sealed class SkillTreeView : TabbedScreenView, ISkillTreeView
     {
+        // One graph per tree, built once: switching trees hides one graph and shows another.
+        private readonly Dictionary<SkillTreeDefinition, SkillGraphRenderer> graphs = new();
         private SkillGraphRenderer graph;
+        private Action<string> selectNode;
         private SkillDetailsPanel details;
         private MapPanZoomController map;
         private TextMeshProUGUI treeLabel;
         private SkillTreeDefinition displayedTree;
-        private int displayedRevision;
         private SkillContext context;
         private IReadOnlyDictionary<string, SkillOffer> offers;
 
@@ -27,11 +29,10 @@ namespace Game.ScreenNavigation
         public void Render(SkillContext owner, SkillTreeDefinition tree, string selection,
             IReadOnlyDictionary<string, SkillOffer> currentOffers, int cash, string feedback)
         {
-            if (graph == null) BuildPanel();
-            if (displayedTree != tree || displayedRevision != tree.DefinitionRevision)
+            if (details == null) BuildPanel();
+            if (displayedTree != tree || !graph.IsBuiltFor(tree))
             {
-                graph.Build(tree, new SkillMapLayout(tree));
-                displayedRevision = tree.DefinitionRevision;
+                ShowGraph(tree);
                 treeLabel.text = tree.Title + "   >";
                 displayedTree = tree;
             }
@@ -47,6 +48,18 @@ namespace Game.ScreenNavigation
             details.Show(context, skill, offers, graph.GetSkill, feedback);
         }
 
+        private void ShowGraph(SkillTreeDefinition tree)
+        {
+            graph?.Hide();
+            if (!graphs.TryGetValue(tree, out graph))
+            {
+                graph = new SkillGraphRenderer(map, selectNode);
+                graphs.Add(tree, graph);
+            }
+            if (!graph.IsBuiltFor(tree)) graph.Build(tree, new SkillMapLayout(tree));
+            graph.Show();
+        }
+
         private void BuildPanel()
         {
             var panel = Rect(transform, "Skill Tree", Vector2.zero, Vector2.one);
@@ -57,7 +70,7 @@ namespace Game.ScreenNavigation
             map = viewport.gameObject.AddComponent<MapPanZoomController>();
             map.viewport = viewport;
 
-            graph = new SkillGraphRenderer(map, id => { if (!map.BlocksClick) Selected?.Invoke(id); });
+            selectNode = id => { if (!map.BlocksClick) Selected?.Invoke(id); };
             var header = Rect(panel, "Tree", new Vector2(.02f, .86f), new Vector2(.48f, .916f));
             Button(header, "", Slate, () => { if (!map.BlocksClick) CycleRequested?.Invoke(); }, out treeLabel);
             var center = Rect(panel, "Center", new Vector2(.5f, .86f), new Vector2(.71f, .916f));
