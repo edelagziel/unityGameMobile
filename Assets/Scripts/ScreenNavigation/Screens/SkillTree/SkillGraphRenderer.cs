@@ -13,6 +13,8 @@ namespace Game.ScreenNavigation
         private readonly List<(SkillMapEdge edge, SkillArrowGraphic arrow)> connections = new();
         private readonly Action<string> select;
         private SkillNodeView selected;
+        private RectTransform content;
+        private int builtRevision;
 
         public SkillGraphRenderer(MapPanZoomController map, Action<string> select)
         {
@@ -20,19 +22,23 @@ namespace Game.ScreenNavigation
             this.select = select;
         }
 
+        public bool IsBuiltFor(SkillTreeDefinition tree) => content && builtRevision == tree.DefinitionRevision;
+
         public void Build(SkillTreeDefinition tree, SkillMapLayout layout)
         {
-            if (map.content)
+            // Rebuild only replaces this tree's own graph (its data changed in the Editor).
+            if (content)
             {
-                map.content.gameObject.SetActive(false);
-                if (Application.isPlaying) UnityEngine.Object.Destroy(map.content.gameObject);
-                else UnityEngine.Object.DestroyImmediate(map.content.gameObject);
+                content.gameObject.SetActive(false);
+                if (Application.isPlaying) UnityEngine.Object.Destroy(content.gameObject);
+                else UnityEngine.Object.DestroyImmediate(content.gameObject);
             }
+            builtRevision = tree.DefinitionRevision;
             selected = null;
             nodes.Clear();
             connections.Clear();
             var center = Vector2.one * .5f;
-            var content = Rect(map.viewport, "Branches", center, center);
+            content = Rect(map.viewport, "Branches", center, center);
             content.sizeDelta = layout.Size;
             var edges = Rect(content, "Connections", Vector2.zero, Vector2.one);
             foreach (var edge in layout.Edges)
@@ -57,8 +63,15 @@ namespace Game.ScreenNavigation
             Label(core, "Core", 32);
             foreach (var skill in tree.Skills)
                 nodes.Add(skill.Id, new SkillNodeView(content, skill, layout.Position(skill.Id), select));
+        }
+
+        public void Show()
+        {
+            content.gameObject.SetActive(true);
             map.SetMap(content, Vector2.zero, overviewOnFocus: true);
         }
+
+        public void Hide() => content.gameObject.SetActive(false);
 
         public void ShowOffers(IReadOnlyDictionary<string, SkillOffer> offers)
         {

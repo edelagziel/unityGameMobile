@@ -5,7 +5,7 @@
 
 ## Game and platform
 
-Battle Forge is a portrait Android card battler for one-thumb play. The design calls for picking four cards, crafting on a 3×3 table and destroying the enemy base. The Milestone 4 prototype demonstrates the Home → battle result → reward → Home loop. [Game pitch](pitch.md)
+Battle Forge is a portrait Android card battler for one-thumb play. The design calls for picking four cards, crafting on a 3×3 table and destroying the enemy base. The prototype demonstrates the Home → battle result → reward → Home loop. [Game pitch](pitch.md)
 
 ## Run the prototype
 
@@ -21,6 +21,10 @@ Battle Forge is a portrait Android card battler for one-thumb play. The design c
 - **Home** holds every screen, including the battle: tabs switch with the screen navigator, Settings and Level open on top and close with Back.
 - **Home scopes.** Home has two children of the persistent Bootstrap scope. `HomeLifetimeScope` wires the Cash HUD to the wallet. `ScreenNavigationLifetimeScope` owns screen navigation, the Level screen and its battle reward flow.
 - **Runtime assemblies.** `Game` contains Bootstrap and the Cash HUD. `Game.ScreenNavigation` contains the navigator and screens. Both depend on `Services`, which has no dependency on either assembly. [Folder and assembly conventions](AGENTS.md#folder-ownership)
+
+## Milestone 5
+
+**A faster game, measured.** We profiled a Development Build on a Samsung Galaxy S20 Ultra. The biggest problem was in the Skill Tree: every tap on the tree title destroyed the map and built the next tree from scratch. That took 25.5 ms and allocated 453.8 KB in one frame. Now each tree is built once and reused, so the same tap takes 3.2 ms and allocates 11.3 KB. The three biggest textures and all other sprites have an Android ASTC override, a Max Size that matches their size on screen and no mipmaps. The frame rate is set on purpose at startup. [Before/after report](PERFORMANCE.md) · [Frame rate decision](DECISIONS.md)
 
 ## Milestone 4
 
@@ -56,6 +60,7 @@ https://github.com/user-attachments/assets/0fc4849c-0829-4a94-8acf-947168882d1f
 | [Cash HUD](Assets/Scripts/Features/Home/CashHud) | Home cash display and controller |
 | [Tests](Assets/Tests) | EditMode coverage for services, screen navigation and the battle reward flow |
 | `pitch.md` | One-page pitch of the game |
+| [PERFORMANCE.md](PERFORMANCE.md) | Milestone 5: phone, problem, cause, fix and before/after Profiler numbers |
 | [DECISIONS.md](DECISIONS.md) | Every real decision the team made, and why |
 | [CREDITS.md](CREDITS.md) | Where every piece of art, the font and the libraries come from |
 | [Config assets](Assets/Config) | Root game configuration and the economy defaults for battle rewards and upgrade prices |
@@ -63,3 +68,4 @@ https://github.com/user-attachments/assets/0fc4849c-0829-4a94-8acf-947168882d1f
 | `CLAUDE.md` | Points Claude Code to `AGENTS.md` |
 | `docs/architecture.webp` | The architecture diagram above |
 | `docs/phone_view.png`, `docs/ipad_view.png` | Device Simulator screenshots (Milestone 2) |
+| `docs/performance/` | Profiler and texture screenshots for Milestone 5 |
