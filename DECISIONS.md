@@ -2,6 +2,16 @@ Battle Forge — Decisions Log
 
 Record real design and technical decisions, with the newest entries first.
 
+2026-12-02 — Milestone 5: target 30 FPS on mobile
+
+Chose: Target 30 FPS on mobile. This gives the game a performance budget of approximately 33.33 ms per frame.
+
+Why: Battle Forge is mostly menus and screens that stay still between taps, so 60 FPS would mostly redraw the same picture and cost battery and heat. On the Galaxy S20 Ultra, normal frames finish well inside the 33.3 ms budget, and after the Milestone 5 fix the busiest tap frame needs about 11 ms, so 30 FPS stays stable with room for slower phones. Unity already runs Android at 30 FPS by default; setting it in code makes the choice explicit and easy to change.
+
+Trade-off: 30 FPS is less fluid than 60 FPS, but it reduces battery consumption and thermal load.
+
+Validation: Verify frame rate stability using the Unity Profiler on an Android device.
+
 2026-11-25 — Milestone 4: reward a loss while keeping a win worth five times as much
 
 A win awards 150 Cash and a loss awards 30. Paying for both outcomes lets a player progress after a defeat. A win alone covers the first 100-Cash upgrade in the economy model. A player starting at zero would need four losses to reach the same price. The team uses one win and one loss as its two-battle pacing benchmark, giving 180 Cash per session. [Economy configuration](Assets/Config/EconomyConfig.asset) · [Team Economy Sheet](https://docs.google.com/spreadsheets/d/1F4X58x4EBTdsWn25kLN42NWPBHyPkzjbTYCo3uSB7S0/edit?usp=sharing)
