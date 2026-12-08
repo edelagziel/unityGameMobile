@@ -1,5 +1,6 @@
 using System;
 using Game.ScreenNavigation;
+using Game.Services.Backend;
 using Game.Services.Config;
 using Game.Services.Wallet;
 using NUnit.Framework;
@@ -68,6 +69,7 @@ namespace Game.ScreenNavigation.Tests
             using (LifetimeScope.Enqueue(builder =>
             {
                 builder.RegisterInstance<IWalletService>(new FakeWallet());
+                builder.RegisterInstance(new UgsService()); // not initialized: PlayerId is null, like offline
                 builder.RegisterInstance<IConfigService>(config);
                 builder.RegisterInstance<Game.Services.Skills.ISkillService>(new Game.Services.Skills.SkillService(config, null));
             }))

@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,6 +9,8 @@ namespace Game.ScreenNavigation
     {
         [SerializeField] private Button backButton;
         [SerializeField] private Toggle soundToggle;
+        [Tooltip("Shows the signed-in player's ID (Unity Authentication).")]
+        [SerializeField] private TMP_Text playerIdLabel;
         public event Action BackPressed;
         public event Action<bool> SoundChanged;
 
@@ -31,6 +34,13 @@ namespace Game.ScreenNavigation
         public void ShowSoundEnabled(bool enabled)
         {
             if (soundToggle != null) soundToggle.SetIsOnWithoutNotify(enabled);
+        }
+
+        /// <summary>Shows the player's ID, or "offline" when the player is not signed in.</summary>
+        public void ShowPlayerId(string playerId)
+        {
+            if (playerIdLabel == null) return;
+            playerIdLabel.text = string.IsNullOrEmpty(playerId) ? "Player ID: offline" : $"Player ID: {playerId}";
         }
 
         private void OnBackClicked() => BackPressed?.Invoke();

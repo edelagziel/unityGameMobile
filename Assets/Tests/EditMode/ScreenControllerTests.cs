@@ -1,6 +1,7 @@
 using System;
 using System.Reflection;
 using Game.ScreenNavigation;
+using Game.Services.Backend;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -92,7 +93,7 @@ namespace Game.ScreenNavigation.Tests
         {
             var model = new SettingsModel();
             model.SetSoundEnabled(false);
-            var controller = new SettingsController(settings, navigator, model);
+            var controller = new SettingsController(settings, navigator, model, new UgsService());
             controller.Start();
 
             Assert.IsFalse(soundToggle.isOn);
