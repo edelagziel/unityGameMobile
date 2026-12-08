@@ -23,7 +23,7 @@ namespace Game.ScreenNavigation.Tests
         public IEnumerator HomeTabBuildsGraphAndButtonsPurchaseTheDisplayedLevel()
         {
             yield return new EnterPlayMode();
-            for (int i = 0; i < 300 && SceneManager.GetActiveScene().name != "Home"; i++) yield return null;
+            yield return WaitForHome();
             Assert.AreEqual("Home", SceneManager.GetActiveScene().name);
             yield return null;
             yield return null;
@@ -135,7 +135,7 @@ namespace Game.ScreenNavigation.Tests
         public IEnumerator HomeInputModuleRoutesDragWheelPinchAndTap()
         {
             yield return new EnterPlayMode();
-            for (int i = 0; i < 300 && SceneManager.GetActiveScene().name != "Home"; i++) yield return null;
+            yield return WaitForHome();
             yield return null;
             var scope = Object.FindAnyObjectByType<ScreenNavigationLifetimeScope>();
             var view = scope.Container.Resolve<SkillTreeView>();
@@ -308,6 +308,15 @@ namespace Game.ScreenNavigation.Tests
             public void Delete(string key) => values.Remove(key);
             public T Load<T>(string key, T fallback = default) => values.TryGetValue(key, out var v) ? (T)v : fallback;
             public void Save<T>(string key, T value) => values[key] = value;
+        }
+
+        // Bootstrap signs in to UGS before it opens Home, and the network takes a variable time,
+        // so wait by seconds, not by a fixed number of frames.
+        private static IEnumerator WaitForHome()
+        {
+            float deadline = Time.realtimeSinceStartup + 15f;
+            while (SceneManager.GetActiveScene().name != "Home" && Time.realtimeSinceStartup < deadline)
+                yield return null;
         }
     }
 }

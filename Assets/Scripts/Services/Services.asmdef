@@ -1,7 +1,11 @@
 {
     "name": "Services",
     "rootNamespace": "Game.Services",
-    "references": [],
+    "references": [
+        "Unity.Services.Core",
+        "Unity.Services.Core.Environments",
+        "Unity.Services.Authentication"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
