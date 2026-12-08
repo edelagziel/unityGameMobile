@@ -34,6 +34,8 @@ namespace Game.Bootstrap
             for (var i = 0; i < services.Count; i++)
             {
                 await services[i].InitializeAsync(cancellation);
+                // Play mode stopped or the app quit while a service was waiting (e.g. for the network): stop quietly.
+                if (cancellation.IsCancellationRequested) return;
                 Debug.Log($"Bootstrap: {i + 1} · {services[i].GetType().Name} ready");
             }
 

@@ -1,3 +1,4 @@
+using Game.Services.Backend;
 using Game.Services.Config;
 using Game.Services.Save;
 using Game.Services.Wallet;
@@ -43,6 +44,8 @@ namespace Game.Bootstrap
         protected override void Configure(IContainerBuilder builder)
         {
             // Services, in init order: BootstrapFlow starts them from top to bottom.
+            // UGS goes first: Cloud Save and Remote Config need a signed-in player.
+            builder.Register<UgsService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces(); // 0 · UGS: services + anonymous sign-in
             builder.Register<PlayerPrefsSaveService>(Lifetime.Singleton).AsImplementedInterfaces(); // 1 · Save
             builder.Register<ScriptableObjectConfigService>(Lifetime.Singleton)                     // 2 · Config: the asset above
                 .WithParameter(gameConfig)
