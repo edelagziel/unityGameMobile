@@ -25,10 +25,10 @@ namespace Game.ScreenNavigation
             if (started) return;
             started = true;
             view.ShowSoundEnabled(model.SoundEnabled);
-            // Bootstrap signs in before Home opens, so the ID is ready here (null when offline).
             view.ShowPlayerId(ugs.PlayerId);
             view.BackPressed += OnBackPressed;
             view.SoundChanged += OnSoundChanged;
+            view.Shown += OnShown;
         }
 
         public void Dispose()
@@ -37,9 +37,14 @@ namespace Game.ScreenNavigation
             started = false;
             view.BackPressed -= OnBackPressed;
             view.SoundChanged -= OnSoundChanged;
+            view.Shown -= OnShown;
         }
 
         private void OnBackPressed() => navigator.Pop();
         private void OnSoundChanged(bool enabled) => model.SetSoundEnabled(enabled);
+
+        // The ID can change after Home opened: the game started offline and signed in later,
+        // or the player signed in to an account. So read it again every time the screen opens.
+        private void OnShown() => view.ShowPlayerId(ugs.PlayerId);
     }
 }
