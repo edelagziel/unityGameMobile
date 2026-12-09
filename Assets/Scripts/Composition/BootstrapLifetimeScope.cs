@@ -3,6 +3,7 @@ using Game.Services.Config;
 using Game.Services.Save;
 using Game.Services.Wallet;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using VContainer;
 using VContainer.Unity;
 
@@ -41,6 +42,20 @@ namespace Game.Bootstrap
             base.OnDestroy();
         }
 
+        /// <summary>
+        /// Starts the game again from the Bootstrap scene (scene 0): the old services are disposed
+        /// and a new set loads the data of the player who is signed in now. Used after an account sign-in.
+        /// </summary>
+        public static void Restart()
+        {
+            if (instance != null)
+            {
+                Destroy(instance.gameObject);
+                instance = null;
+            }
+            SceneManager.LoadScene(0);
+        }
+
         protected override void Configure(IContainerBuilder builder)
         {
             // Services, in init order: BootstrapFlow starts them from top to bottom.
@@ -59,6 +74,7 @@ namespace Game.Bootstrap
             builder.Register<WalletService>(Lifetime.Singleton).AsImplementedInterfaces();          // 3 · Wallet: loads Cash from Save
 
             builder.Register<Game.Services.Skills.SkillService>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<GameRestart>(Lifetime.Singleton).As<Game.Services.IGameRestart>();
             builder.RegisterEntryPoint<BootstrapFlow>().WithParameter("firstScene", firstScene);
         }
     }

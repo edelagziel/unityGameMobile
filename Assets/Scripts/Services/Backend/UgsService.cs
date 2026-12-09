@@ -42,6 +42,65 @@ namespace Game.Services.Backend
             return signingIn;
         }
 
+        /// <summary>
+        /// Adds a username and password to the player who is signed in now (slide 18).
+        /// The Player ID stays the same, so the progress is kept. Returns an error message, or null.
+        /// </summary>
+        public async Task<string> AddUsernamePasswordAsync(string username, string password)
+        {
+            if (!await TrySignInAsync()) return OfflineMessage;
+            try
+            {
+                await AuthenticationService.Instance.AddUsernamePasswordAsync(username, password);
+                Debug.Log($"UGS: username '{username}' added to player {PlayerId}");
+                return null;
+            }
+            catch (Exception exception)
+            {
+                return ErrorMessage(exception);
+            }
+        }
+
+        /// <summary>
+        /// Switches to the account with this username and password, e.g. after a reinstall (slide 18).
+        /// The game has already signed in a new anonymous player, so it signs out first.
+        /// Returns an error message, or null. On failure the anonymous player of this install comes back.
+        /// </summary>
+        public async Task<string> SignInWithUsernamePasswordAsync(string username, string password)
+        {
+            if (!await TrySignInAsync()) return OfflineMessage;
+            var auth = AuthenticationService.Instance;
+            try
+            {
+                auth.SignOut(); // keeps this install's session token, so we can come back to it
+                await auth.SignInWithUsernamePasswordAsync(username, password);
+                Debug.Log($"UGS: signed in to '{username}', player {auth.PlayerId}");
+                return null;
+            }
+            catch (Exception exception)
+            {
+                try
+                {
+                    if (!auth.IsSignedIn) await auth.SignInAnonymouslyAsync();
+                }
+                catch (Exception again)
+                {
+                    Debug.LogWarning($"UGS: could not sign the anonymous player back in. {again.Message}");
+                }
+                return ErrorMessage(exception);
+            }
+        }
+
+        private const string OfflineMessage = "Offline: connect to the internet and try again.";
+
+        private static string ErrorMessage(Exception exception)
+        {
+            Debug.LogWarning($"UGS: account request failed. {exception.Message}");
+            return exception is RequestFailedException failed && failed.ErrorCode == CommonErrorCodes.TransportError
+                ? OfflineMessage
+                : exception.Message;
+        }
+
         private static async Task<bool> SignInAsync()
         {
             try

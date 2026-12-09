@@ -10,7 +10,8 @@ namespace Game.Bootstrap
 {
     /// <summary>
     /// Starts every service once, in the order they are registered in <see cref="BootstrapLifetimeScope"/>,
-    /// then opens the first scene. Nothing loads the Bootstrap scene again, so this runs once per launch.
+    /// then opens the first scene. It runs once per launch, and again after an account sign-in
+    /// (<see cref="BootstrapLifetimeScope.Restart"/>).
     /// </summary>
     public sealed class BootstrapFlow : IAsyncStartable
     {

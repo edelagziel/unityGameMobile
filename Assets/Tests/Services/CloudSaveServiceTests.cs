@@ -38,6 +38,33 @@ namespace Game.Services.Tests
         }
 
         [Test]
+        public void ConflictRule_AnotherPlayersDeviceSaveNeverWins()
+        {
+            // After a reinstall: a new anonymous player saved a little, then the player signed in to the account.
+            var newAnonymous = new SaveSnapshot { savedAtUnixMs = 900, playerId = "new-anonymous" };
+            var account = new SaveSnapshot { savedAtUnixMs = 100, playerId = "account" };
+
+            Assert.IsTrue(SaveSnapshot.CloudWins(newAnonymous, account, currentPlayerId: "account"));
+            Assert.IsFalse(SaveSnapshot.CloudWins(newAnonymous, account, currentPlayerId: "new-anonymous"));
+        }
+
+        [Test]
+        public void SignInToAccount_LoadsTheAccountProgressNotTheNewerDeviceSave()
+        {
+            cloud.PlayerId = "new-anonymous";
+            Start();
+            save.Save("coins", 5); // the new, empty player after a reinstall
+            save.Dispose();
+
+            cloud.PlayerId = "account"; // signed in with username + password, game restarted
+            cloud.Stored = Snapshot(savedAt: 1, "coins", 900);
+            cloud.Stored.playerId = "account";
+            Start();
+
+            Assert.AreEqual(900, save.Load("coins", 0));
+        }
+
+        [Test]
         public void Online_SaveGoesToDeviceAndCloud()
         {
             Start();
@@ -176,6 +203,7 @@ namespace Game.Services.Tests
         {
             public bool Online = true;
             public SaveSnapshot Stored;
+            public string PlayerId { get; set; } = "player";
             public int Pushes;
             public Task<bool> TryConnectAsync() => Task.FromResult(Online);
             public Task<SaveSnapshot> LoadAsync() => Task.FromResult(Stored);

@@ -8,6 +8,9 @@ namespace Game.Services.Save
     /// </summary>
     public interface ICloudSaveStore
     {
+        /// <summary>The signed-in player's ID, or null when not signed in.</summary>
+        string PlayerId { get; }
+
         /// <summary>True when the player is signed in (it tries to sign in again if needed). False when offline.</summary>
         Task<bool> TryConnectAsync();
 
