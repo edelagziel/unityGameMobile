@@ -17,10 +17,48 @@ Battle Forge is a portrait Android card battler for one-thumb play. The design c
 ![Scenes, services and init order](docs/architecture.webp)
 
 - **Bootstrap** (scene 0, no UI) starts the services in order, keeps them alive with DontDestroyOnLoad, then opens **Home** (scene 1).
-- **Services** initialize in order. `ISaveService` persists values as JSON in PlayerPrefs. `IConfigService` reads local defaults from the root asset assigned to Bootstrap. `IWalletService` loads the player's Cash through the save service. The skill service initializes after the wallet and uses it to record purchases. Screens receive services by constructor injection.
+- **Services** initialize in order. `ISaveService` is `CloudSaveService` (Milestone 6): values are saved as JSON on the device first, then pushed to Unity Cloud Save. `IConfigService` reads local defaults from the root asset assigned to Bootstrap. `IWalletService` loads the player's Cash through the save service. The skill service initializes after the wallet and uses it to record purchases. Screens receive services by constructor injection.
 - **Home** holds every screen, including the battle: tabs switch with the screen navigator, Settings and Level open on top and close with Back.
 - **Home scopes.** Home has two children of the persistent Bootstrap scope. `HomeLifetimeScope` wires the Cash HUD to the wallet. `ScreenNavigationLifetimeScope` owns screen navigation, the Level screen and its battle reward flow.
 - **Runtime assemblies.** `Game` contains Bootstrap and the Cash HUD. `Game.ScreenNavigation` contains the navigator and screens. Both depend on `Services`, which has no dependency on either assembly. [Folder and assembly conventions](AGENTS.md#folder-ownership)
+
+## Milestone 6
+
+**Backend: Unity Gaming Services.** The project is linked to the team's own UGS project (organization Team8-BattleForge, project Battle Forge). In Bootstrap, before Home, `UgsService` starts the services in the `development` environment (`SetEnvironmentName("development")` in code) and signs the player in anonymously. The Settings screen shows the Player ID.
+
+**Cloud Save.** `CloudSaveService` is now the game's `ISaveService`, so the wallet and the Skill Tree did not change. Every save is written to the device first, then the whole save is pushed to Cloud Save under one key, `progress`: the real Cash and every skill purchase. At startup the cloud copy and the device copy are compared with our [conflict rule](DECISIONS.md).
+
+**Offline.** The game starts and plays in airplane mode with the device copy. A push that fails stays "dirty" and is sent again at the next save, when the app loses or gets focus, or at the next launch. When the network is back, the player is signed in again before the push.
+
+**Account.** In Settings, **Create account** adds a username and password to the current player, so the Player ID and the progress stay the same. After a reinstall, **Sign in** signs out the new anonymous player, signs in to the account and restarts from Bootstrap, so every service loads that player's save. Android Auto Backup is off, so a reinstall really starts as a new player. **Video:** [reinstall → sign in → progress back](https://drive.google.com/file/d/1Tm_7ouUMnsH7KJMCteXTq3hxKkTZK_Ib/view?usp=sharing)
+
+<!-- Remote Config: add a short paragraph here when feature/remote-config is merged. -->
+
+### Data flow v2
+
+One save, from a tap on Phone 1 to a new install. Dashed arrows are what happens without a network.
+
+```mermaid
+flowchart TD
+    subgraph P1["Phone 1"]
+        A["1 · Tap Win<br/>LevelView → BattleRewardGranter"] --> B["2 · Cash + 150<br/>WalletService.Add"]
+        B --> C["3 · Save<br/>CloudSaveService.Save('wallet.account.v1')"]
+        C --> D["4 · Device copy, instant<br/>PlayerPrefs 'save.cloud.snapshot.v1'<br/>marked dirty"]
+        D --> E{"5 · Push<br/>signed in?"}
+    end
+    E -->|yes| F[("Cloud Save · development<br/>Player ID LPgpcT82… · key 'progress'<br/>savedAtUnixMs + playerId")]
+    E -.->|offline| G["Stays dirty<br/>retry at the next save,<br/>app focus or next launch"]
+    G -.-> E
+    subgraph P2["Phone 2, or the same phone after a reinstall"]
+        H["6 · Bootstrap · UgsService<br/>anonymous sign-in = a new, empty player"] --> I["7 · Settings → Sign in<br/>SignInWithUsernamePasswordAsync<br/>same Player ID as Phone 1"]
+        I --> J["8 · Restart from Bootstrap<br/>CloudSaveService loads 'progress'<br/>another player's save never wins, else the newest savedAt"]
+        J --> K["9 · Home shows the Cash<br/>WalletService.Cash"]
+    end
+    F --> J
+    H -.->|offline| L["Sign-in fails, caught<br/>play with the device copy"]
+```
+
+**Startup order (Bootstrap):** `UgsService` (sign in) → `CloudSaveService` (load and compare) → config → wallet → skills → Home. Cloud Save needs a signed-in player, so UGS goes first.
 
 ## Milestone 5
 
