@@ -48,7 +48,7 @@ namespace Game.Services.Save
                     var remote = await cloud.LoadAsync();
                     if (cancellation.IsCancellationRequested) return;
 
-                    if (SaveSnapshot.CloudWins(snapshot, remote))
+                    if (SaveSnapshot.CloudWins(snapshot, remote, cloud.PlayerId))
                     {
                         device.Save(SnapshotKey, remote);
                         snapshot = remote;
@@ -58,6 +58,12 @@ namespace Game.Services.Save
                     }
 
                     // The device copy is newer, or this player has no cloud save yet: send it up.
+                    // A save made offline before any sign-in now belongs to this player.
+                    if (string.IsNullOrEmpty(snapshot.playerId) && snapshot.entries.Count > 0)
+                    {
+                        snapshot = snapshot.Without(key: null, snapshot.savedAtUnixMs, cloud.PlayerId);
+                        device.Save(SnapshotKey, snapshot);
+                    }
                     bool cloudIsBehind = remote == null || remote.savedAtUnixMs != snapshot.savedAtUnixMs;
                     if (snapshot.entries.Count > 0 && cloudIsBehind) SetDirty(true);
                 }
@@ -97,12 +103,12 @@ namespace Game.Services.Save
         public void Save<T>(string key, T value)
         {
             string json = JsonUtility.ToJson(new Box<T> { value = value });
-            Commit(snapshot.With(key, json, Now()));
+            Commit(snapshot.With(key, json, Now(), cloud.PlayerId));
         }
 
         public void Delete(string key)
         {
-            Commit(snapshot.Without(key, Now()));
+            Commit(snapshot.Without(key, Now(), cloud.PlayerId));
             device.Delete(key);
         }
 

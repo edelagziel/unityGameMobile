@@ -16,6 +16,8 @@ namespace Game.Services.Backend
 
         public UgsCloudSaveStore(UgsService ugs) => this.ugs = ugs ?? throw new System.ArgumentNullException(nameof(ugs));
 
+        public string PlayerId => ugs.PlayerId;
+
         public Task<bool> TryConnectAsync() => ugs.TrySignInAsync();
 
         public async Task<SaveSnapshot> LoadAsync()

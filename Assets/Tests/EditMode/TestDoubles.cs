@@ -5,6 +5,13 @@ using Object = UnityEngine.Object;
 
 namespace Game.ScreenNavigation.Tests
 {
+    /// <summary>Counts restarts instead of reloading the Bootstrap scene.</summary>
+    internal sealed class RecordingRestart : Game.Services.IGameRestart
+    {
+        public int Count { get; private set; }
+        public void Restart() => Count++;
+    }
+
     /// <summary>Records where a controller asked to navigate, instead of showing screens.</summary>
     internal sealed class RecordingNavigator : IScreenNavigator
     {
