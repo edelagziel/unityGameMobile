@@ -30,7 +30,7 @@ Battle Forge is a portrait Android card battler for one-thumb play. The design c
 
 **Offline.** The game starts and plays in airplane mode with the device copy. A push that fails stays "dirty" and is sent again at the next save, when the app loses or gets focus, or at the next launch. When the network is back, the player is signed in again before the push.
 
-**Account.** In Settings, **Create account** adds a username and password to the current player, so the Player ID and the progress stay the same. After a reinstall, **Sign in** signs out the new anonymous player, signs in to the account and restarts from Bootstrap, so every service loads that player's save. Android Auto Backup is off, so a reinstall really starts as a new player. **Video:** [reinstall → sign in → progress back](VIDEO_LINK)
+**Account.** In Settings, **Create account** adds a username and password to the current player, so the Player ID and the progress stay the same. After a reinstall, **Sign in** signs out the new anonymous player, signs in to the account and restarts from Bootstrap, so every service loads that player's save. Android Auto Backup is off, so a reinstall really starts as a new player. **Video:** [reinstall → sign in → progress back](https://drive.google.com/file/d/1Tm_7ouUMnsH7KJMCteXTq3hxKkTZK_Ib/view?usp=sharing)
 
 <!-- Remote Config: add a short paragraph here when feature/remote-config is merged. -->
 
