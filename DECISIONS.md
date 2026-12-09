@@ -2,6 +2,62 @@ Battle Forge — Decisions Log
 
 Record real design and technical decisions, with the newest entries first.
 
+2026-12-02 — Milestone 5: target 30 FPS on mobile
+
+Chose: Target 30 FPS on mobile. This gives the game a performance budget of approximately 33.33 ms per frame.
+
+Why: Battle Forge is mostly menus and screens that stay still between taps, so 60 FPS would mostly redraw the same picture and cost battery and heat. On the Galaxy S20 Ultra, normal frames finish well inside the 33.3 ms budget, and after the Milestone 5 fix the busiest tap frame needs about 11 ms, so 30 FPS stays stable with room for slower phones. Unity already runs Android at 30 FPS by default; setting it in code makes the choice explicit and easy to change.
+
+Trade-off: 30 FPS is less fluid than 60 FPS, but it reduces battery consumption and thermal load.
+
+Validation: Verify frame rate stability using the Unity Profiler on an Android device.
+
+2026-11-25 — Milestone 4: reward a loss while keeping a win worth five times as much
+
+A win awards 150 Cash and a loss awards 30. Paying for both outcomes lets a player progress after a defeat. A win alone covers the first 100-Cash upgrade in the economy model. A player starting at zero would need four losses to reach the same price. The team uses one win and one loss as its two-battle pacing benchmark, giving 180 Cash per session. [Economy configuration](Assets/Config/EconomyConfig.asset) · [Team Economy Sheet](https://docs.google.com/spreadsheets/d/1F4X58x4EBTdsWn25kLN42NWPBHyPkzjbTYCo3uSB7S0/edit?usp=sharing)
+
+2026-11-24 — Restore the Screen Navigation module
+
+Group the seven screens and shared navigation under `ScreenNavigation`. Keep the battle result panel and reward granter beside Level. The navigation scope stays under `Composition` and the Cash HUD stays under Home.
+
+2026-11-24 — Give Bootstrap one game configuration asset
+
+Bootstrap supplies `GameConfig.asset` to the configuration service. The root links to the existing economy asset, so designers still edit rewards and prices in one place. Adding a domain extends the root and the typed service API while keeping Bootstrap's Inspector wiring stable.
+
+Gameplay reads `IConfigService.Economy` through the read-only `IEconomyConfig` interface. This lets a future provider publish validated overrides during initialization while keeping the same battle reward code. The current provider uses the local assets. [Configuration conventions](AGENTS.md#game-configuration)
+
+2026-11-24 — Organize scripts by feature and preserve assembly ownership
+
+Group LifetimeScopes under `Composition` so developers can find dependency registrations in one place. Keep each screen's MVC files together. The Level screen, result panel and reward grant belong in `Features/Battle`, even though the screen runs in Home and its dependencies live in the navigation scope.
+
+Keep shared services and configuration in the `Services` assembly. Both battle presentation and economy configuration consume `BattleOutcome`, so its source lives in `Services/Domain/Battle`.
+
+Two GUID-based assembly references preserve the existing dependency graph across folder boundaries. The Cash HUD under Home compiles into `Game`, and the navigation scope under Composition compiles into `Game.ScreenNavigation`. The refactor preserved namespaces, Unity asset GUIDs and DI lifetimes. [Implementation in 76fabee](https://github.com/edelagziel/unityGameMobile/commit/76fabee)
+
+2026-11-24 — Keep Screen Navigation independent and give Home its own scope
+
+Options: Combine navigation and HUD registrations in one Home container / Keep Screen Navigation independent and broaden the existing HUD scope to cover Home-specific dependencies.
+
+Chose: Keep `BootstrapLifetimeScope` as the parent of two sibling scopes in Home. `ScreenNavigationLifetimeScope` keeps its existing screen registrations and serialized references. `HomeLifetimeScope` replaces `HudLifetimeScope` and registers `CashView` and `CashController`. The HUD receives the global wallet from Bootstrap.
+
+Why: Screen Navigation owns the screens and their history. The HUD needs the wallet and can operate independently of navigation. Level already runs as a screen in Home, with `LevelModel`, `LevelController`, and `BattleRewardGranter` registered in Screen Navigation. Introduce a `BattleLifetimeScope` only when a concrete dependency needs to be created and disposed for each battle.
+
+AI: Codex verified the two containers against the existing registrations and checked the shared wallet and Level navigation in Play Mode.
+
+Who: Eden
+
+2026-11-24 — Economy: a win pays 150, a loss 30, upgrades cost 100 × 1.5 per level
+
+Options: Upgrade price growth 1.3 / 1.5 / 2.0 (base cost 100, max level 10, 180 Cash per session)
+
+Chose: A win pays 150 Cash and a loss 30. The Skill tree upgrade costs 100 × 1.5^level (level = upgrades already bought), up to level 10. The numbers live in `Assets/Config/EconomyConfig.asset` and in our economy sheet, linked in the README.
+
+Why: A session is 2 battles, and the sheet counts it as 1 win and 1 loss (180 Cash) on purpose: if the economy works at a 50% win rate, a stronger player only gets there faster. The first upgrade costs less than one win, so a new player buys it in the first session (0.6 sessions). With 1.5, upgrades 2–4 come every 0.8–1.9 sessions and the last one after about 63 sessions: quick wins first, then a long goal and a reason to come back. With 1.3 all 10 upgrades are bought in about 24 sessions and Cash soon has nothing left to buy; with 2.0 upgrade 4 alone takes 4.4 sessions, a wall, and the sheet's second check fails. A loss pays a fifth of a win, so a bad session still moves the meta (as in the pitch) while winning stays worth five times more.
+
+AI: Claude computed the curve for growth 1.3, 1.5 and 2.0 and proposed counting a session as one win and one loss. We filled in the sheet ourselves (both checks Yes) and checked the game: Win pays +150 from the config.
+
+Who: Alan (economy sheet and numbers); Eden (pending confirmation)
+
 2026-11-21 — Package name com.edenalan.battleforge and minimum API 29 (decided 2026-11-13)
 
 Options: Unity default com.DefaultCompany.unityGameMobile / com.edenalan.battleforge; minimum API 23 (Unity default) / 26 / 29
