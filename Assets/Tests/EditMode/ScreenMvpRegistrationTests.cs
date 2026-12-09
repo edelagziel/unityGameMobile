@@ -70,6 +70,7 @@ namespace Game.ScreenNavigation.Tests
             {
                 builder.RegisterInstance<IWalletService>(new FakeWallet());
                 builder.RegisterInstance(new UgsService()); // not initialized: PlayerId is null, like offline
+                builder.RegisterInstance<Game.Services.IGameRestart>(new RecordingRestart());
                 builder.RegisterInstance<IConfigService>(config);
                 builder.RegisterInstance<Game.Services.Skills.ISkillService>(new Game.Services.Skills.SkillService(config, null));
             }))

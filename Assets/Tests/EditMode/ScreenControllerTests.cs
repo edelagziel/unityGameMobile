@@ -93,7 +93,7 @@ namespace Game.ScreenNavigation.Tests
         {
             var model = new SettingsModel();
             model.SetSoundEnabled(false);
-            var controller = new SettingsController(settings, navigator, model, new UgsService());
+            var controller = new SettingsController(settings, navigator, model, new UgsService(), new RecordingRestart());
             controller.Start();
 
             Assert.IsFalse(soundToggle.isOn);
