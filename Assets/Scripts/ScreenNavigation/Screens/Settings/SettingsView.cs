@@ -13,6 +13,8 @@ namespace Game.ScreenNavigation
         [SerializeField] private TMP_Text playerIdLabel;
         public event Action BackPressed;
         public event Action<bool> SoundChanged;
+        /// <summary>Raised each time the screen opens, so the controller can show fresh data.</summary>
+        public event Action Shown;
 
         private void Awake()
         {
@@ -29,6 +31,12 @@ namespace Game.ScreenNavigation
         {
             if (backButton != null) backButton.onClick.RemoveListener(OnBackClicked);
             if (soundToggle != null) soundToggle.onValueChanged.RemoveListener(OnSoundChanged);
+        }
+
+        public override void Show()
+        {
+            base.Show();
+            Shown?.Invoke();
         }
 
         public void ShowSoundEnabled(bool enabled)
