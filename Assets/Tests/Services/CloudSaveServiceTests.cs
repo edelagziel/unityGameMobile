@@ -139,6 +139,27 @@ namespace Game.Services.Tests
         }
 
         [Test]
+        public void FailedLoadAfterSignIn_NeverPushesAnotherPlayersSave()
+        {
+            cloud.PlayerId = "new-anonymous";
+            cloud.Online = false;
+            Start();
+            save.Save("coins", 5); // the new player after a reinstall, still dirty
+            save.Dispose();
+
+            cloud.PlayerId = "account"; // signed in to the account, but loading its cloud save fails
+            cloud.Online = true;
+            cloud.FailLoad = true;
+            cloud.Stored = Snapshot(savedAt: 1, "coins", 900);
+            cloud.Stored.playerId = "account";
+            Start();
+            save.Save("coins", 6); // still the other player's save, so it keeps that owner
+
+            Assert.AreEqual(0, cloud.Pushes);
+            Assert.AreEqual(900, ValueIn(cloud.Stored, "coins"));
+        }
+
+        [Test]
         public void KeysSavedBeforeCloudSave_AreStillLoaded()
         {
             device.Save("wallet.cash", 77); // written by the old PlayerPrefs save, before Milestone 6
@@ -204,9 +225,12 @@ namespace Game.Services.Tests
             public bool Online = true;
             public SaveSnapshot Stored;
             public string PlayerId { get; set; } = "player";
+            public bool FailLoad;
             public int Pushes;
             public Task<bool> TryConnectAsync() => Task.FromResult(Online);
-            public Task<SaveSnapshot> LoadAsync() => Task.FromResult(Stored);
+            public Task<SaveSnapshot> LoadAsync() => FailLoad
+                ? Task.FromException<SaveSnapshot>(new InvalidOperationException("Simulated load failure"))
+                : Task.FromResult(Stored);
             public Task SaveAsync(SaveSnapshot snapshot)
             {
                 Stored = snapshot;

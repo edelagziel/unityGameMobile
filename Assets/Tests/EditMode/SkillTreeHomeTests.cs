@@ -40,7 +40,12 @@ namespace Game.ScreenNavigation.Tests
             container.Resolve<SkillTreeController>().Dispose();
             var wallet = new WalletService(new MemorySave());
             wallet.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
-            var skills = new SkillService(container.Resolve<IConfigService>(), wallet);
+            // Prices from the asset, not the Remote Config values the running game fetched
+            // (development publishes baseCost 70): this test checks fixed Cash amounts.
+            var localConfig = new ScriptableObjectConfigService(
+                UnityEditor.AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/Config/GameConfig.asset"));
+            localConfig.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
+            var skills = new SkillService(localConfig, wallet);
             skills.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
             using (var controller = new SkillTreeController(view, new SkillTreeModel(skills), container.Resolve<IScreenNavigator>(), wallet))
             {

@@ -8,7 +8,7 @@ On a successful startup read, compare the device snapshot with the authenticated
 
 A whole-snapshot choice keeps Cash and purchases together and works offline. For a single-player game without trading or leaderboards, that simplicity is worth the trade-off. Concurrent play on two devices can lose progress from one session. Timestamps come from device clocks, so an incorrect clock can make older progress win.
 
-Implementation limit. The ownership rule is enforced during a successful startup comparison. An empty local owner is eligible for the timestamp comparison. If the account has no cloud snapshot, the device copy can seed it. If loading fails or a dirty save reconnects later, the upload path writes to the signed-in player's slot without rechecking the owner or comparing timestamps. Consequently a pending foreign snapshot can overwrite existing progress through that path.
+Uploads follow the same ownership rule. Before every push, `CloudSaveService` checks the snapshot's `playerId`: a device save of another player is never pushed into the signed-in player's slot, even when the cloud load fails right after an account sign-in, and new saves keep that other owner. A save made offline before any sign-in has no owner yet; it becomes the signed-in player's on its first push. If the account has no cloud snapshot, the device copy can seed it.
 
 2026-12-02 — Milestone 5: target 30 FPS on mobile
 
