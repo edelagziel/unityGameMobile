@@ -34,7 +34,7 @@ namespace Game.Services.Tests
         }
 
         [Test]
-        public void GivesScreensTheAssetFromBootstrap()
+        public void LocalStartupUsesACopyOfTheBootstrapDefaults()
         {
             economy = EconomyConfig.Create(new BattleRewards(150, 30), new PriceCurve(100, 1.5f, 10));
             AssignEconomy();
@@ -42,9 +42,45 @@ namespace Game.Services.Tests
 
             config.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
 
-            Assert.AreSame(economy, config.Economy);
+            Assert.AreNotSame(economy, config.Economy);
             Assert.AreEqual(150, config.Economy.BattleRewards.Win);
+            Assert.AreEqual(30, config.Economy.BattleRewards.Lose);
+            Assert.AreEqual(100, config.Economy.Upgrade.BaseCost);
             Assert.AreEqual(1.5f, config.Economy.Upgrade.Growth);
+        }
+
+        [Test]
+        public void RemoteValuesReplaceOnlyTheThreeRuntimeFields()
+        {
+            economy = EconomyConfig.Create(new BattleRewards(150, 30), new PriceCurve(100, 1.5f, 10));
+            AssignEconomy();
+            var config = new ScriptableObjectConfigService(root);
+
+            config.ApplyRemoteEconomy(210, 45, 70);
+
+            Assert.AreEqual(210, config.Economy.BattleRewards.Win);
+            Assert.AreEqual(45, config.Economy.BattleRewards.Lose);
+            Assert.AreEqual(70, config.Economy.Upgrade.BaseCost);
+            Assert.AreEqual(1.5f, config.Economy.Upgrade.Growth);
+            Assert.AreEqual(10, config.Economy.Upgrade.MaxLevel);
+            Assert.AreEqual(150, root.Economy.BattleRewards.Win);
+            Assert.AreEqual(30, root.Economy.BattleRewards.Lose);
+            Assert.AreEqual(100, root.Economy.Upgrade.BaseCost);
+        }
+
+        [TestCase(10, 11, 70)]
+        [TestCase(210, 45, 0)]
+        public void InvalidRemoteEconomyKeepsAllLocalValues(int win, int lose, int baseCost)
+        {
+            economy = EconomyConfig.Create(new BattleRewards(150, 30), new PriceCurve(100, 1.5f, 10));
+            AssignEconomy();
+            var config = new ScriptableObjectConfigService(root);
+            var local = config.Economy;
+
+            LogAssert.Expect(LogType.Warning, new Regex("^Remote Config: keeping local economy"));
+            config.ApplyRemoteEconomy(win, lose, baseCost);
+
+            Assert.AreSame(local, config.Economy);
         }
 
         [Test]
@@ -73,7 +109,7 @@ namespace Game.Services.Tests
             LogAssert.Expect(LogType.Error, new Regex($"^EconomyConfig: {problem}"));
             config.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
 
-            Assert.AreSame(economy, config.Economy);
+            Assert.AreNotSame(economy, config.Economy);
         }
     }
 }
