@@ -32,7 +32,15 @@ Battle Forge is a portrait Android card battler for one-thumb play. The design c
 
 **Account.** In Settings, **Create account** adds a username and password to the current player, so the Player ID and the progress stay the same. After a reinstall, **Sign in** signs out the new anonymous player, signs in to the account and restarts from Bootstrap, so every service loads that player's save. Android Auto Backup is off, so a reinstall really starts as a new player. **Video:** [reinstall → sign in → progress back](https://drive.google.com/file/d/1Tm_7ouUMnsH7KJMCteXTq3hxKkTZK_Ib/view?usp=sharing)
 
-<!-- Remote Config: add a short paragraph here when feature/remote-config is merged. -->
+**Remote Config.** After sign-in and Cloud Save, Bootstrap fetches the following keys once from `development`. Gameplay reads the resulting in-memory economy through `IConfigService`. The team completed manual Unity verification with these published settings on 2026-12-10.
+
+| Key | Dashboard type | Published in `development` (Cash) | Local default (Cash) | Gameplay use |
+| --- | --- | ---: | ---: | --- |
+| `win` | Integer | 210 | 150 | Victory payout |
+| `lose` | Integer | 45 | 30 | Defeat payout |
+| `baseCost` | Integer | 70 | 100 | First level of a curve-priced skill such as Global Training → Army Drills |
+
+Each missing key uses its value from `EconomyConfig.asset`. Offline, signed out, or after a failed fetch, Bootstrap keeps all three local values, including when the SDK has cached settings. If the combined values violate the economy rules (win ≥ 1, 0 ≤ lose ≤ win, baseCost ≥ 1), the whole update is discarded. The authored asset retains its values.
 
 ### Data flow v2
 
@@ -41,7 +49,7 @@ One save, from a tap on Phone 1 to a new install. Dashed arrows are what happens
 ```mermaid
 flowchart TD
     subgraph P1["Phone 1"]
-        A["1 · Tap Win<br/>LevelView → BattleRewardGranter"] --> B["2 · Cash + 150<br/>WalletService.Add"]
+        A["1 · Tap Win<br/>LevelView → BattleRewardGranter"] --> B["2 · WalletService.Add<br/>210 Cash in development, 150 with local defaults"]
         B --> C["3 · Save<br/>CloudSaveService.Save('wallet.account.v1')"]
         C --> D["4 · Device copy, instant<br/>PlayerPrefs 'save.cloud.snapshot.v1'<br/>marked dirty"]
         D --> E{"5 · Push<br/>signed in?"}
@@ -58,7 +66,7 @@ flowchart TD
     H -.->|offline| L["Sign-in fails, caught<br/>play with the device copy"]
 ```
 
-**Startup order (Bootstrap):** `UgsService` (sign in) → `CloudSaveService` (load and compare) → config → wallet → skills → Home. Cloud Save needs a signed-in player, so UGS goes first.
+**Startup order (Bootstrap):** `UgsService` (sign in) → `CloudSaveService` (load and compare) → local config validation → Remote Config → wallet → skills → Home.
 
 ## Milestone 5
 

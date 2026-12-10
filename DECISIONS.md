@@ -2,6 +2,14 @@ Battle Forge — Decisions Log
 
 Record real design and technical decisions, with the newest entries first.
 
+2026-12-10 — Milestone 6 save conflicts
+
+On a successful startup read, compare the device snapshot with the authenticated player's Cloud Save `progress`. For the same owner, the greater `savedAtUnixMs` wins. Equal timestamps keep the device copy. If the device snapshot has a different, nonempty `playerId` and the account has cloud progress, the account's cloud copy wins regardless of time. After reinstall, signing back into the original account restarts Bootstrap. This check protects the account's progress even when the new anonymous player has a more recent device save.
+
+A whole-snapshot choice keeps Cash and purchases together and works offline. For a single-player game without trading or leaderboards, that simplicity is worth the trade-off. Concurrent play on two devices can lose progress from one session. Timestamps come from device clocks, so an incorrect clock can make older progress win.
+
+Implementation limit. The ownership rule is enforced during a successful startup comparison. An empty local owner is eligible for the timestamp comparison. If the account has no cloud snapshot, the device copy can seed it. If loading fails or a dirty save reconnects later, the upload path writes to the signed-in player's slot without rechecking the owner or comparing timestamps. Consequently a pending foreign snapshot can overwrite existing progress through that path.
+
 2026-12-02 — Milestone 5: target 30 FPS on mobile
 
 Chose: Target 30 FPS on mobile. This gives the game a performance budget of approximately 33.33 ms per frame.
