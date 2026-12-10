@@ -15,3 +15,9 @@ The team created the artwork in [Assets/imges](Assets/imges) using AI image tool
 
 - Liberation Sans, distributed with TextMesh Pro under the SIL Open Font License 1.1. [Bundled copyright and license](<Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt>)
 - VContainer 1.19.0, the dependency injection library, is distributed under the MIT License.
+
+## Unity Gaming Services
+
+- Unity Authentication provides anonymous sign-in and username/password accounts.
+- Unity Cloud Save stores each player's progress.
+- Unity Remote Config delivers the battle rewards and base upgrade price at startup.
