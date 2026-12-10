@@ -16,10 +16,25 @@ namespace Game.Services.Config
             if (defaults.Economy == null)
                 throw new ArgumentException("Assign EconomyConfig to the Economy field of GameConfig.", nameof(defaults));
             this.defaults = defaults;
+            Economy = new RuntimeEconomyConfig(defaults.Economy.BattleRewards, defaults.Economy.Upgrade);
         }
 
-        public IEconomyConfig Economy => defaults.Economy;
+        public IEconomyConfig Economy { get; private set; }
         public System.Collections.Generic.IReadOnlyList<Game.Services.Skills.SkillTreeDefinition> SkillTrees  => defaults.SkillTrees;
+
+        public void ApplyRemoteEconomy(int win, int lose, int baseCost)
+        {
+            var curve = defaults.Economy.Upgrade;
+            var candidate = new RuntimeEconomyConfig(new BattleRewards(win, lose),
+                new PriceCurve(baseCost, curve.Growth, curve.MaxLevel));
+            var problem = FindProblem(candidate);
+            if (problem != null)
+            {
+                Debug.LogWarning($"Remote Config: keeping local economy. {problem}");
+                return;
+            }
+            Economy = candidate;
+        }
 
         private static string FindProblem(IEconomyConfig economy)
         {

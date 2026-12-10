@@ -1,3 +1,4 @@
+using Game.Services;
 using Game.Services.Backend;
 using Game.Services.Config;
 using Game.Services.Save;
@@ -70,8 +71,9 @@ namespace Game.Bootstrap
                 .AsImplementedInterfaces();
             builder.Register<ScriptableObjectConfigService>(Lifetime.Singleton)                     // 2 · Config: the asset above
                 .WithParameter(gameConfig)
-                .AsImplementedInterfaces();
-            builder.Register<WalletService>(Lifetime.Singleton).AsImplementedInterfaces();          // 3 · Wallet: loads Cash from Save
+                .AsSelf().AsImplementedInterfaces();
+            builder.Register<UgsRemoteConfigService>(Lifetime.Singleton).As<IInitializableService>();
+            builder.Register<WalletService>(Lifetime.Singleton).AsImplementedInterfaces();          // Wallet: loads Cash from Save
 
             builder.Register<Game.Services.Skills.SkillService>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<GameRestart>(Lifetime.Singleton).As<Game.Services.IGameRestart>();
