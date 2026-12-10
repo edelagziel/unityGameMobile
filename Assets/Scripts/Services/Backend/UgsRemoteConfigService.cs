@@ -7,6 +7,10 @@ using UnityEngine;
 
 namespace Game.Services.Backend
 {
+    /// <summary>
+    /// Fetches the economy keys (win, lose, baseCost) from Remote Config once in Bootstrap, after sign-in.
+    /// Missing keys, offline or a failed fetch keep the values from EconomyConfig.asset.
+    /// </summary>
     public sealed class UgsRemoteConfigService : IInitializableService
     {
         private struct UserAttributes { }
@@ -17,8 +21,8 @@ namespace Game.Services.Backend
 
         public UgsRemoteConfigService(UgsService ugs, ScriptableObjectConfigService config)
         {
-            this.ugs = ugs;
-            this.config = config;
+            this.ugs = ugs ?? throw new ArgumentNullException(nameof(ugs));
+            this.config = config ?? throw new ArgumentNullException(nameof(config));
         }
 
         public async Task InitializeAsync(CancellationToken cancellation)
