@@ -103,12 +103,12 @@ namespace Game.Services.Save
         public void Save<T>(string key, T value)
         {
             string json = JsonUtility.ToJson(new Box<T> { value = value });
-            Commit(snapshot.With(key, json, Now(), cloud.PlayerId));
+            Commit(snapshot.With(key, json, Now(), Owner));
         }
 
         public void Delete(string key)
         {
-            Commit(snapshot.Without(key, Now(), cloud.PlayerId));
+            Commit(snapshot.Without(key, Now(), Owner));
             device.Delete(key);
         }
 
@@ -129,6 +129,21 @@ namespace Game.Services.Save
                     pushAgain = false;
                     if (!dirty || !await cloud.TryConnectAsync()) return;
 
+                    // Our conflict rule on the upload path too: another player's save never goes
+                    // into this player's cloud slot (e.g. the load after an account sign-in failed).
+                    if (BelongsToAnotherPlayer())
+                    {
+                        Debug.LogWarning("Cloud save: the device save belongs to another player, not pushing it.");
+                        return;
+                    }
+
+                    // A save made offline before any sign-in now belongs to this player.
+                    if (string.IsNullOrEmpty(snapshot.playerId))
+                    {
+                        snapshot = snapshot.Without(key: null, snapshot.savedAtUnixMs, cloud.PlayerId);
+                        device.Save(SnapshotKey, snapshot);
+                    }
+
                     var sent = snapshot;
                     await cloud.SaveAsync(sent);
                     // Something saved while the request was on its way is newer: keep it dirty.
@@ -145,6 +160,14 @@ namespace Game.Services.Save
                 pushing = false;
             }
         }
+
+        // Who a new save belongs to: the current owner, or the signed-in player if nobody owns it yet.
+        // A save of another player keeps its owner, so it can never be pushed into this player's slot.
+        private string Owner => string.IsNullOrEmpty(snapshot.playerId) ? cloud.PlayerId : snapshot.playerId;
+
+        private bool BelongsToAnotherPlayer() =>
+            !string.IsNullOrEmpty(snapshot.playerId) && !string.IsNullOrEmpty(cloud.PlayerId)
+            && snapshot.playerId != cloud.PlayerId;
 
         private void Commit(SaveSnapshot next)
         {
