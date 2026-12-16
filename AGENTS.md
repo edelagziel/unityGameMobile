@@ -16,10 +16,12 @@ Battle Forge is a hybrid-casual card battler for Android, portrait, one thumb. B
 - **Scenes** (Scene List order): `Bootstrap` (0) → `Home` (1). There is no separate Level scene: every screen, including the battle (`LevelView`), lives in Home.
 - **Bootstrap** runs once per launch. The `BootstrapLifetimeScope` GameObject persists across scene loads and registers every service. `BootstrapFlow` calls `InitializeAsync` on each one in registration order, then loads Home. In the editor, `Assets/Editor/PlayFromBootstrap.cs` makes every Play start in Bootstrap.
 - **Services** (`Assets/Scripts/Services`), started in this order:
-  1. `ISaveService` → `PlayerPrefsSaveService`: generic `Save<T>` / `Load<T>`, each value as JSON in PlayerPrefs, written immediately. The only class that touches PlayerPrefs.
-  2. `IConfigService` → `ScriptableObjectConfigService` receives the root asset from Bootstrap. Gameplay injects `IConfigService` and reads typed domains such as `config.Economy` (`IEconomyConfig`).
-  3. `IWalletService` → `WalletService`: the player's Cash (`Add`, `TrySpend`, `CashChanged`), loaded from and saved through `ISaveService`.
-  4. `ISkillService` → `SkillService`: validates authored trees and grants owner-specific levels through the wallet's receipted purchase capability.
+  1. `UgsService`: initializes UGS in `development` and signs in anonymously, with offline fallback.
+  2. `IAnalyticsService` → `UgsAnalyticsService`: initializes through `UgsAnalyticsClient` after UGS. Only Editor/Development Builds in `development` auto-grant Analytics consent. Analytics failures never block gameplay. Exact schemas and recording locations: [EVENTS.md](EVENTS.md).
+  3. `ISaveService` → `CloudSaveService`: device-first generic `Save<T>` / `Load<T>` with cloud synchronization. Its `PlayerPrefsSaveService` adapter is the only class that touches PlayerPrefs.
+  4. `IConfigService` → `ScriptableObjectConfigService` validates local defaults from Bootstrap's root asset, then `UgsRemoteConfigService` fetches `win`, `lose`, `baseCost`. A successfully applied remote response emits `config_assigned` with actual assignment metadata. Gameplay reads typed domains such as `config.Economy` (`IEconomyConfig`).
+  5. `IWalletService` → `WalletService`: the player's Cash (`Add`, `TrySpend`, `CashChanged`), loaded from and saved through `ISaveService`.
+  6. `ISkillService` → `SkillService`: validates authored trees and grants owner-specific levels through the wallet's receipted purchase capability; records `upgrade_bought` after a successful saved purchase.
   Every service implements `IInitializableService`.
 - **How scenes get services**: a scope's parent is the Bootstrap scope, so its controllers receive services by constructor injection. `HomeLifetimeScope` gets that parent from `SceneLifetimeScope` (code); `ScreenNavigationLifetimeScope` from its Parent field in the Inspector (`BootstrapLifetimeScope`), so the navigation code doesn't depend on Game.
 - **Economy numbers** live in `EconomyConfig`. `BattleRewardGranter` selects the configured payout. Skill levels use a fixed authored Cash price or the shared Upgrade curve through `SkillPricing`. The wallet saves Cash and purchase quantities together. See [skill tree authoring and storage](docs/SKILL_TREE.md).

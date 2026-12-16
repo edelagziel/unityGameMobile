@@ -2,6 +2,18 @@ Battle Forge — Decisions Log
 
 Record real design and technical decisions, with the newest entries first.
 
+2026-12-16 — Milestone 7: Win Reward Experiment
+
+Chose: Constructor-injected IAnalyticsService / UgsAnalyticsService, initialized through Bootstrap after UGS with development-only automatic consent. VContainer supplies the wrapper to consumers; screens never record through the SDK. See [EVENTS.md](EVENTS.md) for schemas and recording locations.
+
+Configuration: **development**, Integer key **win**, control **150 Cash**, treatment **200 Cash**; target audience **all eligible development players**; rollout **50%**. Enabled Game Override “Win Reward Experiment”: JEXL condition true, one variant, immediate start, indefinite end, Medium priority, statistical significance tracking disabled. Published base win changed from 210 to 150; lose = 45 and baseCost = 70 remain unchanged.
+
+Hypothesis: Increasing the battle victory reward encourages progression and increases daily play time.
+
+Primary success metric: **Average daily play time per player**. Guard metric: **D1 retention must not decrease**. Compare assigned cohorts using actual assignment_id and win_reward; define day boundaries, eligibility, sample size and analysis before drawing conclusions. A production experiment needs at least seven days and sufficient player volume.
+
+Technical classroom validation on this date: the team verified all seven custom event types in Valid Events, treatment win_reward = 200 with an actual Remote Config assignment UUID, and +200 Cash in-game. The control 150 was checked in Remote Config only, without independent in-game verification with a second player. The final Battle to Upgrade Conversion funnel has no won filter and showed 100% for one user; the unexplained Boolean-filter issue is documented in [README.md](README.md#milestone-7). This establishes instrumentation, not a statistically meaningful production experiment, increased play time, improved retention or commercial success. Android validation and production consent UI remain outstanding.
+
 2026-12-10 — Milestone 6 save conflicts
 
 On a successful startup read, compare the device snapshot with the authenticated player's Cloud Save `progress`. For the same owner, the greater `savedAtUnixMs` wins. Equal timestamps keep the device copy. If the device snapshot has a different, nonempty `playerId` and the account has cloud progress, the account's cloud copy wins regardless of time. After reinstall, signing back into the original account restarts Bootstrap. This check protects the account's progress even when the new anonymous player has a more recent device save.

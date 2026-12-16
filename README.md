@@ -22,6 +22,49 @@ Battle Forge is a portrait Android card battler for one-thumb play. The design c
 - **Home scopes.** Home has two children of the persistent Bootstrap scope. `HomeLifetimeScope` wires the Cash HUD to the wallet. `ScreenNavigationLifetimeScope` owns screen navigation, the Level screen and its battle reward flow.
 - **Runtime assemblies.** `Game` contains Bootstrap and the Cash HUD. `Game.ScreenNavigation` contains the navigator and screens. Both depend on `Services`, which has no dependency on either assembly. [Folder and assembly conventions](AGENTS.md#folder-ownership)
 
+## Milestone 7
+
+**Analytics architecture.** `Assets/Scripts/Services/Analytics` adds constructor-injected `IAnalyticsService` and `UgsAnalyticsService` in the Services assembly. Typed event payloads and centralized names define the exact [EVENTS.md](EVENTS.md) contract. `UgsAnalyticsClient` alone records through Unity Analytics. Tests replace `IAnalyticsClient` with an in-memory recorder or use an explicit no-op service.
+
+**Startup:** UGS initialization and sign-in → Analytics initialization/consent → Cloud Save → local configuration validation → Remote Config fetch/application and `config_assigned` → wallet → skills → Home. Unity **6000.6.7f1**, Analytics **6.3.0**, Core **1.19.1**, Remote Config **4.3.1** (runtime **4.0.4**). Analytics uses Unity's `EndUserConsent` API, preserving other consent fields. Automatic Analytics consent is limited to Editor/Development Builds in `development`; release builds do not grant it. No new production consent UI is included. [Unity consent API guidance](https://docs.unity.com/en-us/analytics/get-started/get-started).
+
+Analytics exceptions are isolated inside the service, so offline startup, saved purchases and rewards continue. Calls before initialization or while unavailable are dropped; the SDK handles accepted events' batching. No custom player/account details are sent. Scene and prefab wiring remains unchanged.
+
+### Validated in development — 2026-12-16
+
+The team manually tested Unity Editor against the actual Unity Cloud development environment. All seven custom events reached **Valid Events**: battle_started, battle_completed, skill_tree_opened, shop_opened, upgrade_bought, cash_earned and config_assigned. The two Event Browser captures below together show all seven types.
+
+![Valid custom events including shop and config assignment](docs/milestone-7-screenshots/event-browser.png)
+*Event Browser: valid shop_opened after enabling its Dashboard schema, plus assignment and progression events.*
+
+![Additional valid events including battle completion](docs/milestone-7-screenshots/event-browser-additional.png)
+*Event Browser: battle_completed, cash_earned, upgrade_bought and automatic gameStarted.*
+
+The team inspected battle_completed: won = true (displayed as 1), duration_sec = 2, cash_earned = 200. config_assigned carried a nonempty UUID returned by Remote Config and win_reward = 200; the game showed +200 Cash for victory. These payload checks are team-reported manual results; no separate config_assigned JSON screenshot is supplied. Earlier invalid events, including shop_opened while its schema was disabled, were resolved by Dashboard schema configuration. New shop events were valid after enabling it and re-entering Shop; no code change was required.
+
+### Active Game Override
+
+**Win Reward Experiment**, development: Integer key **win**, published control **150**, treatment **200**, all eligible development players, JEXL condition true, **50% rollout**, one variant. Enabled immediately, runs indefinitely, Medium priority; statistical significance tracking disabled. The old published development win = 210 was replaced with 150; lose = 45 and baseCost = 70 remain unchanged.
+
+![Enabled win reward override](docs/milestone-7-screenshots/game-override.png)
+*Enabled override: win = 200, one variant, 50% of the selected audience, indefinite schedule and Medium priority.*
+
+![Published development Remote Config values](docs/milestone-7-screenshots/remote-config.png)
+*Published default win = 150, lose = 45 and baseCost = 70, with no unpublished changes.*
+
+Treatment 200 was verified in-game and through config_assigned. Control 150 was verified in Remote Config only, without an independent second player in-game. A single player's assignment does not establish a population split. [Decision and metrics](DECISIONS.md).
+
+### Battle to Upgrade Conversion
+
+Final funnel: gameStarted → battle_started → battle_completed → skill_tree_opened → upgrade_bought, **without a won filter**. It measures session start, battle completion regardless of outcome, opening progression and purchasing an upgrade.
+
+![Battle to Upgrade Conversion funnel](docs/milestone-7-screenshots/funnel.png)
+*All five steps completed by one development test user: 100% completion. This is technical classroom validation.*
+
+The original Boolean won = true filter returned 0% despite a valid completion with won displayed as 1. Removing the filter produced the result above; the cause was not established. The Boolean parameter remains in code and the event schema. This single-user result provides no evidence of commercial success or statistically meaningful experiment effects. The supplied capture does not establish the funnel date range or conversion window.
+
+**Validation limits:** no Android validation for M7, independent in-game control-player verification, production consent UI or statistically meaningful experiment results. Automated validation and the individual submission checks are recorded in [the milestone report](docs/MILESTONE_7.md). Screenshots were inspected: they expose project/environment identifiers and test-player analytics identifiers, but no credentials or secret keys were observed.
+
 ## Milestone 6
 
 **Backend: Unity Gaming Services.** The project is linked to the team's own UGS project (organization Team8-BattleForge, project Battle Forge). In Bootstrap, before Home, `UgsService` starts the services in the `development` environment (`SetEnvironmentName("development")` in code) and signs the player in anonymously. The Settings screen shows the Player ID.

@@ -21,3 +21,4 @@ The team created the artwork in [Assets/imges](Assets/imges) using AI image tool
 - Unity Authentication provides anonymous sign-in and username/password accounts.
 - Unity Cloud Save stores each player's progress.
 - Unity Remote Config delivers the battle rewards and base upgrade price at startup.
+- Unity Analytics 6.3.0 records session and progression events for Milestone 7.
