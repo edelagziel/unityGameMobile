@@ -16,6 +16,7 @@ namespace Game.ScreenNavigation
         [Header("End of the battle")]
         [SerializeField] private BattleResultPanel resultPanel;
 
+        public event Action Shown;
         public event Action BackPressed;
 
         /// <summary>The battle ended. Raised by the stand-in Win and Lose buttons for now.</summary>
@@ -53,6 +54,7 @@ namespace Game.ScreenNavigation
         {
             if (resultPanel != null) resultPanel.Hide();
             base.Show();
+            Shown?.Invoke();
         }
 
         public void ShowResult(BattleOutcome outcome, int reward) => resultPanel.Show(outcome, reward);

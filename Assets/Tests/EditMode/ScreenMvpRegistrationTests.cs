@@ -68,11 +68,12 @@ namespace Game.ScreenNavigation.Tests
             config = new FakeConfig(win: 150, lose: 30);
             using (LifetimeScope.Enqueue(builder =>
             {
+                builder.RegisterInstance<Game.Services.Analytics.IAnalyticsService>(new Game.Services.Analytics.NullAnalyticsService());
                 builder.RegisterInstance<IWalletService>(new FakeWallet());
                 builder.RegisterInstance(new UgsService()); // not initialized: PlayerId is null, like offline
                 builder.RegisterInstance<Game.Services.IGameRestart>(new RecordingRestart());
                 builder.RegisterInstance<IConfigService>(config);
-                builder.RegisterInstance<Game.Services.Skills.ISkillService>(new Game.Services.Skills.SkillService(config, null));
+                builder.RegisterInstance<Game.Services.Skills.ISkillService>(new Game.Services.Skills.SkillService(config, null, new Game.Services.Analytics.NullAnalyticsService()));
             }))
             {
                 scope.Build();

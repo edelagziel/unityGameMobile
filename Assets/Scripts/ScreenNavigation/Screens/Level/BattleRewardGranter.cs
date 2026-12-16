@@ -1,5 +1,6 @@
 using System;
 using Game.Services.Config;
+using Game.Services.Analytics;
 using Game.Services.Wallet;
 
 namespace Game.ScreenNavigation
@@ -10,11 +11,13 @@ namespace Game.ScreenNavigation
     /// </summary>
     public sealed class BattleRewardGranter
     {
+        private readonly IAnalyticsService analytics;
         private readonly IConfigService config;
         private readonly IWalletService wallet;
 
-        public BattleRewardGranter(IConfigService config, IWalletService wallet)
+        public BattleRewardGranter(IConfigService config, IWalletService wallet, IAnalyticsService analytics)
         {
+            this.analytics = analytics;
             this.config = config ?? throw new ArgumentNullException(nameof(config));
             this.wallet = wallet ?? throw new ArgumentNullException(nameof(wallet));
         }
@@ -29,8 +32,11 @@ namespace Game.ScreenNavigation
                 BattleOutcome.Lose => rewards.Lose,
                 _ => 0
             };
-            if (reward > 0) wallet.Add(reward); // the wallet takes only positive amounts; a loss may pay 0
-            return reward;
+            int before = wallet.Cash;
+            if (reward > 0) wallet.Add(reward); // a loss may pay zero
+            int granted = wallet.Cash - before;
+            if (granted > 0) analytics.CashEarned(granted, "battle");
+            return granted;
         }
     }
 }

@@ -15,6 +15,8 @@ namespace Game.Services.Tests
     public sealed class SkillServiceTests
     {
         private readonly SkillContext sword = new SkillContext("swordsman", "card.1");
+        private RecordingAnalyticsClient analyticsClient;
+        private Game.Services.Analytics.UgsAnalyticsService analytics;
         private SnapshotSave save;
         private WalletService wallet;
         private SkillService service;
@@ -23,6 +25,9 @@ namespace Game.Services.Tests
         [SetUp]
         public void SetUp()
         {
+            analyticsClient = new RecordingAnalyticsClient();
+            analytics = new Game.Services.Analytics.UgsAnalyticsService(analyticsClient);
+            analytics.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
             save = new SnapshotSave();
             save.Save("wallet.cash", 500);
             var root = AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/Config/GameConfig.asset");
@@ -34,7 +39,7 @@ namespace Game.Services.Tests
         {
             wallet = new WalletService(save);
             wallet.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
-            service = new SkillService(config, wallet);
+            service = new SkillService(config, wallet, analytics);
             service.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
         }
 
@@ -54,6 +59,33 @@ namespace Game.Services.Tests
         }
 
         [Test]
+        public void SuccessfulPurchaseReportsActualProductPriceAndLevelOnce()
+        {
+            Assert.IsEmpty(analyticsClient.Events, "restoring Cash and receipts is not gameplay income");
+            Assert.IsNull(service.Purchase(sword, "damage", 1));
+            Assert.IsNotNull(service.Purchase(sword, "damage", 1));
+            var e = analyticsClient.Events.Single();
+            Assert.AreEqual("upgrade_bought", e.Name);
+            Assert.AreEqual("skill/swordsman/card.1/damage", e.Parameters["upgrade_id"]);
+            Assert.AreEqual(50, e.Parameters["price"]);
+            Assert.AreEqual(1, e.Parameters["new_level"]);
+        }
+
+        [Test]
+        public void FailedPurchasesNeverRecordAndAnalyticsFailureCannotFailAPurchase()
+        {
+            Assert.IsNotNull(service.Purchase(sword, "health", 2));
+            save.Fail = true;
+            Assert.IsNotNull(service.Purchase(sword, "health", 1));
+            Assert.IsEmpty(analyticsClient.Events);
+            save.Fail = false;
+            analyticsClient.FailRecording = true;
+            Assert.IsNull(service.Purchase(sword, "health", 1));
+            Assert.AreEqual(460, wallet.Cash);
+            Assert.AreEqual(1, service.Inspect(sword, "health").Current);
+        }
+
+        [Test]
         public void EveryPrerequisiteAndSequentialLevelIsRequiredAndEffectsAccumulate()
         {
             Assert.IsNotNull(service.Purchase(sword, "health", 2));
@@ -67,6 +99,23 @@ namespace Game.Services.Tests
             Assert.AreEqual(25, effects.Select(e => e.effect).OfType<StatModifierEffect>()
                 .Where(e => e.Stat == SkillStat.UnitHealth).Sum(e => e.Amount));
             Assert.AreEqual(2, effects.Count(e => e.skillId == "veteran" && e.level == 1));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void UnavailableAnalyticsStillAllowsOfflineRestoreAndPurchases(bool failInitialization)
+        {
+            analyticsClient.Available = false;
+            analyticsClient.FailInitialization = failInitialization;
+            analytics = new Game.Services.Analytics.UgsAnalyticsService(analyticsClient);
+            analytics.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
+            Restart();
+            Assert.AreEqual(500, wallet.Cash);
+            Assert.IsNull(service.Purchase(sword, "health", 1));
+            Restart();
+            Assert.AreEqual(460, wallet.Cash);
+            Assert.AreEqual(1, service.Inspect(sword, "health").Current);
+            Assert.IsEmpty(analyticsClient.Events);
         }
 
         [Test]
@@ -92,6 +141,7 @@ namespace Game.Services.Tests
             Assert.IsNotNull(service.Purchase(default, null, 1));
             Assert.IsNotNull(service.Purchase(sword, "removed", 1));
             Assert.AreEqual(1, wallet.Cash);
+            Assert.IsEmpty(analyticsClient.Events);
         }
 
         [Test]
@@ -160,13 +210,13 @@ namespace Game.Services.Tests
                 local.Save("wallet.cash", 100);
                 var firstWallet = new WalletService(local);
                 firstWallet.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
-                var first = new SkillService(config, firstWallet);
+                var first = new SkillService(config, firstWallet, new Game.Services.Analytics.NullAnalyticsService());
                 first.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
                 Assert.IsNull(first.Purchase(sword, "health", 1));
 
                 var nextWallet = new WalletService(local);
                 nextWallet.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
-                var next = new SkillService(config, nextWallet);
+                var next = new SkillService(config, nextWallet, new Game.Services.Analytics.NullAnalyticsService());
                 next.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
                 Assert.AreEqual(60, nextWallet.Cash);
                 Assert.AreEqual(1, next.Inspect(sword, "health").Current);

@@ -115,7 +115,7 @@ namespace Game.ScreenNavigation.Tests
         {
             using var config = new FakeConfig(win: 150, lose: 30);
             var controller = new LevelController(level, new LevelModel(), navigator,
-                new BattleRewardGranter(config, new FakeWallet()));
+                new BattleRewardGranter(config, new FakeWallet(), new Game.Services.Analytics.NullAnalyticsService()), new Game.Services.Analytics.NullAnalyticsService());
             controller.Start();
 
             levelBackButton.onClick.Invoke();

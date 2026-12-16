@@ -1,5 +1,8 @@
 using System;
 using System.Reflection;
+using System.Linq;
+using System.Threading;
+using Game.Services.Analytics;
 using Game.ScreenNavigation;
 using NUnit.Framework;
 using UnityEditor;
@@ -19,11 +22,16 @@ namespace Game.ScreenNavigation.Tests
         private Button playButton;
         private IStartable[] controllers;
         private ShopController shopController;
+        private RecordingBattleAnalyticsClient analyticsClient;
+        private UgsAnalyticsService analytics;
         private RecordingNavigator navigator;
 
         [SetUp]
         public void SetUp()
         {
+            analyticsClient = new RecordingBattleAnalyticsClient();
+            analytics = new UgsAnalyticsService(analyticsClient);
+            analytics.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
             root = new GameObject("TabBar navigation tests");
             root.SetActive(false);
             buttons = new Button[5];
@@ -63,14 +71,14 @@ namespace Game.ScreenNavigation.Tests
             var registry = new ScreenRegistry(mainMenu, shop, inventory, skillTree, recipes, settings, level);
             var screenNavigator = new ScreenNavigator(new ScreenNavigationHistory(), registry);
             navigator = new RecordingNavigator(screenNavigator);
-            shopController = new ShopController(shop, new ShopModel(), navigator);
+            shopController = new ShopController(shop, new ShopModel(), navigator, analytics);
             skillConfig = new FakeConfig(150, 30);
             controllers = new IStartable[]
             {
                 new MainMenuController(mainMenu, new MainMenuModel(), navigator),
                 shopController,
                 new InventoryController(inventory, new InventoryModel(), navigator),
-                new SkillTreeController(skillTree, new SkillTreeModel(new Game.Services.Skills.SkillService(skillConfig, null)), navigator, new FakeWallet()),
+                new SkillTreeController(skillTree, new SkillTreeModel(new Game.Services.Skills.SkillService(skillConfig, null, new Game.Services.Analytics.NullAnalyticsService())), navigator, new FakeWallet(), analytics),
                 new RecipesController(recipes, new RecipesModel(), navigator)
             };
             root.SetActive(true);
@@ -117,6 +125,22 @@ namespace Game.ScreenNavigation.Tests
             Assert.AreEqual(1, navigator.ResetCount);
             Assert.IsTrue(highlights[2].activeSelf);
             Assert.IsFalse(highlights[0].activeSelf);
+            Assert.IsEmpty(analyticsClient.Events);
+        }
+
+        [Test]
+        public void OpeningEventsFollowVisibilityAndRepeatedStartDoesNotRecordAgain()
+        {
+            Assert.IsEmpty(analyticsClient.Events);
+            shopController.Start();
+            buttons[0].onClick.Invoke();
+            buttons[1].onClick.Invoke();
+            buttons[3].onClick.Invoke();
+            foreach (var controller in controllers) controller.Start();
+            CollectionAssert.AreEqual(new[] { "shop_opened", "skill_tree_opened" }, analyticsClient.Events.Select(e => e.Name));
+            buttons[1].onClick.Invoke();
+            buttons[3].onClick.Invoke();
+            Assert.AreEqual(2, analyticsClient.Events.Count(e => e.Name == "skill_tree_opened"));
         }
 
         [Test]

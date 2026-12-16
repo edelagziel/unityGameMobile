@@ -1,4 +1,5 @@
 using Game.Services;
+using Game.Services.Analytics;
 using Game.Services.Backend;
 using Game.Services.Config;
 using Game.Services.Save;
@@ -62,6 +63,8 @@ namespace Game.Bootstrap
             // Services, in init order: BootstrapFlow starts them from top to bottom.
             // UGS goes first: Cloud Save and Remote Config need a signed-in player.
             builder.Register<UgsService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces(); // 0 · UGS: services + anonymous sign-in
+            builder.Register<UgsAnalyticsClient>(Lifetime.Singleton).As<IAnalyticsClient>();
+            builder.Register<UgsAnalyticsService>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<UgsCloudSaveStore>(Lifetime.Singleton).As<ICloudSaveStore>();
             // 1 · Save: device first, then cloud. Built by hand: CloudSaveService is the game's ISaveService
             // and also needs one (the device copy), so VContainer would see it asking for itself.

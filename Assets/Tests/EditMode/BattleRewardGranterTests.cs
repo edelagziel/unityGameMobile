@@ -12,7 +12,7 @@ namespace Game.ScreenNavigation.Tests
         {
             using var config = new FakeConfig(win: 75, lose: 12);
             var wallet = new FakeWallet();
-            Assert.AreEqual(expected, new BattleRewardGranter(config, wallet).Grant(outcome));
+            Assert.AreEqual(expected, new BattleRewardGranter(config, wallet, new Game.Services.Analytics.NullAnalyticsService()).Grant(outcome));
             Assert.AreEqual(expected, wallet.Cash);
         }
     }

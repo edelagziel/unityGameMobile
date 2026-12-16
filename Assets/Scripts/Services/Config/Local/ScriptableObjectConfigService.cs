@@ -22,7 +22,7 @@ namespace Game.Services.Config
         public IEconomyConfig Economy { get; private set; }
         public System.Collections.Generic.IReadOnlyList<Game.Services.Skills.SkillTreeDefinition> SkillTrees  => defaults.SkillTrees;
 
-        public void ApplyRemoteEconomy(int win, int lose, int baseCost)
+        public bool ApplyRemoteEconomy(int win, int lose, int baseCost)
         {
             var curve = defaults.Economy.Upgrade;
             var candidate = new RuntimeEconomyConfig(new BattleRewards(win, lose),
@@ -31,9 +31,10 @@ namespace Game.Services.Config
             if (problem != null)
             {
                 Debug.LogWarning($"Remote Config: keeping local economy. {problem}");
-                return;
+                return false;
             }
             Economy = candidate;
+            return true;
         }
 
         private static string FindProblem(IEconomyConfig economy)

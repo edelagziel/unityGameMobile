@@ -1,4 +1,8 @@
 using System.Reflection;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using Game.Services.Analytics;
 using Game.Services.Config;
 using NUnit.Framework;
 using TMPro;
@@ -11,6 +15,8 @@ namespace Game.ScreenNavigation.Tests
     /// <summary>Battle → reward from the config → result over the dimmed battle → back to the menu.</summary>
     public sealed class BattleLoopTests
     {
+        private RecordingBattleAnalyticsClient analyticsClient;
+        private UgsAnalyticsService analytics;
         private GameObject root;
         private LevelView level;
         private Button winButton;
@@ -26,6 +32,9 @@ namespace Game.ScreenNavigation.Tests
         [SetUp]
         public void SetUp()
         {
+            analyticsClient = new RecordingBattleAnalyticsClient();
+            analytics = new UgsAnalyticsService(analyticsClient);
+            analytics.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
             root = new GameObject("Battle loop tests");
             root.SetActive(false);
 
@@ -65,7 +74,7 @@ namespace Game.ScreenNavigation.Tests
         [Test]
         public void AWinPaysTheWinRewardFromTheConfig()
         {
-            var paid = new BattleRewardGranter(config, wallet).Grant(BattleOutcome.Win);
+            var paid = new BattleRewardGranter(config, wallet, new Game.Services.Analytics.NullAnalyticsService()).Grant(BattleOutcome.Win);
 
             Assert.AreEqual(150, paid);
             Assert.AreEqual(150, wallet.Cash);
@@ -76,7 +85,7 @@ namespace Game.ScreenNavigation.Tests
         {
             using var freeLoss = new FakeConfig(win: 150, lose: 0);
 
-            var paid = new BattleRewardGranter(freeLoss, wallet).Grant(BattleOutcome.Lose);
+            var paid = new BattleRewardGranter(freeLoss, wallet, new Game.Services.Analytics.NullAnalyticsService()).Grant(BattleOutcome.Lose);
 
             Assert.AreEqual(0, paid);
             Assert.AreEqual(0, wallet.AddCount);
@@ -109,6 +118,12 @@ namespace Game.ScreenNavigation.Tests
 
             Assert.AreEqual(150, wallet.Cash);
             Assert.AreEqual(1, wallet.AddCount);
+            CollectionAssert.AreEqual(new[] { "battle_started", "cash_earned", "battle_completed" }, analyticsClient.Events.Select(e => e.Name));
+            Assert.AreEqual(150, analyticsClient.Events[1].Parameters["amount"]);
+            Assert.AreEqual("battle", analyticsClient.Events[1].Parameters["source"]);
+            Assert.AreEqual(true, analyticsClient.Events[2].Parameters["won"]);
+            Assert.AreEqual(150, analyticsClient.Events[2].Parameters["cash_earned"]);
+            Assert.GreaterOrEqual((int)analyticsClient.Events[2].Parameters["duration_sec"], 0);
             controller.Dispose();
         }
 
@@ -125,6 +140,33 @@ namespace Game.ScreenNavigation.Tests
             Assert.IsFalse(level.IsResultShown);
             loseButton.onClick.Invoke();
             Assert.AreEqual(180, wallet.Cash);
+            Assert.AreEqual(2, analyticsClient.Events.Count(e => e.Name == "battle_started"));
+            Assert.AreEqual(2, analyticsClient.Events.Count(e => e.Name == "battle_completed"));
+            controller.Dispose();
+        }
+
+        [Test]
+        public void ReentrantFinishCannotGrantOrRecordTwice()
+        {
+            var controller = StartLevel();
+            wallet.CashChanged += _ => loseButton.onClick.Invoke();
+            winButton.onClick.Invoke();
+            Assert.AreEqual(1, wallet.AddCount);
+            Assert.AreEqual(1, analyticsClient.Events.Count(e => e.Name == "battle_completed"));
+            Assert.AreEqual(1, analyticsClient.Events.Count(e => e.Name == "cash_earned"));
+            controller.Dispose();
+        }
+
+        [Test]
+        public void AnalyticsFailureCannotInterruptRewardOrResult()
+        {
+            analyticsClient.Fail = true;
+            var controller = StartLevel();
+            Assert.DoesNotThrow(() => winButton.onClick.Invoke());
+            Assert.IsTrue(level.IsResultShown);
+            Assert.AreEqual(150, wallet.Cash);
+            winButton.onClick.Invoke();
+            Assert.AreEqual(1, wallet.AddCount);
             controller.Dispose();
         }
 
@@ -142,7 +184,7 @@ namespace Game.ScreenNavigation.Tests
 
         private LevelController StartLevel()
         {
-            var controller = new LevelController(level, new LevelModel(), navigator, new BattleRewardGranter(config, wallet));
+            var controller = new LevelController(level, new LevelModel(), navigator, new BattleRewardGranter(config, wallet, analytics), analytics);
             controller.Start();
             return controller;
         }

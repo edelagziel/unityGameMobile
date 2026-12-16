@@ -4,18 +4,21 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Services.Config;
+using Game.Services.Analytics;
 using Game.Services.Wallet;
 
 namespace Game.Services.Skills
 {
     public sealed class SkillService : ISkillService, IInitializableService
     {
+        private readonly IAnalyticsService analytics;
         private readonly IConfigService config;
         private readonly IPurchaseWallet wallet;
         private SkillCatalog catalog;
 
-        public SkillService(IConfigService config, IPurchaseWallet wallet)
+        public SkillService(IConfigService config, IPurchaseWallet wallet, IAnalyticsService analytics)
         {
+            this.analytics = analytics;
             this.config = config;
             this.wallet = wallet;
         }
@@ -60,13 +63,15 @@ namespace Game.Services.Skills
             if (targetLevel != offer.Current + 1) return "Level has changed.";
             try
             {
-                return wallet.TryPurchase(context.Product(skillId), targetLevel, offer.Price) ? null : "Purchase unavailable.";
+                if (!wallet.TryPurchase(context.Product(skillId), targetLevel, offer.Price)) return "Purchase unavailable.";
             }
             catch (Exception exception)
             {
                 UnityEngine.Debug.LogWarning($"Skill purchase could not be saved: {exception.Message}");
                 return "Could not save purchase. Try again.";
             }
+            analytics.UpgradeBought(context.Product(skillId), offer.Price, targetLevel);
+            return null;
         }
 
         public IEnumerable<(string skillId, int level, SkillEffectDefinition effect)> GrantedEffects(SkillContext context)

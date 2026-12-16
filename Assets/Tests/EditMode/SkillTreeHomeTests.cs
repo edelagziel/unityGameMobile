@@ -45,9 +45,9 @@ namespace Game.ScreenNavigation.Tests
             var localConfig = new ScriptableObjectConfigService(
                 UnityEditor.AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/Config/GameConfig.asset"));
             localConfig.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
-            var skills = new SkillService(localConfig, wallet);
+            var skills = new SkillService(localConfig, wallet, new Game.Services.Analytics.NullAnalyticsService());
             skills.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
-            using (var controller = new SkillTreeController(view, new SkillTreeModel(skills), container.Resolve<IScreenNavigator>(), wallet))
+            using (var controller = new SkillTreeController(view, new SkillTreeModel(skills), container.Resolve<IScreenNavigator>(), wallet, new Game.Services.Analytics.NullAnalyticsService()))
             {
                 controller.Start();
                 yield return null;
@@ -149,10 +149,10 @@ namespace Game.ScreenNavigation.Tests
             var wallet = new WalletService(new MemorySave());
             wallet.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
             wallet.Add(500);
-            var skills = new SkillService(scope.Container.Resolve<IConfigService>(), wallet);
+            var skills = new SkillService(scope.Container.Resolve<IConfigService>(), wallet, new Game.Services.Analytics.NullAnalyticsService());
             skills.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
             using (var controller = new SkillTreeController(view, new SkillTreeModel(skills),
-                scope.Container.Resolve<IScreenNavigator>(), wallet))
+                scope.Container.Resolve<IScreenNavigator>(), wallet, new Game.Services.Analytics.NullAnalyticsService()))
             {
                 controller.Start();
                 yield return null;

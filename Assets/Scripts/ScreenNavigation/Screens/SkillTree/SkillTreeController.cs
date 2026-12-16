@@ -1,4 +1,5 @@
 using System;
+using Game.Services.Analytics;
 using Game.Services.Skills;
 using Game.Services.Wallet;
 using VContainer.Unity;
@@ -11,11 +12,13 @@ namespace Game.ScreenNavigation
         private readonly ISkillTreeModel model;
         private readonly IScreenNavigator navigator;
         private readonly IWalletService wallet;
+        private readonly IAnalyticsService analytics;
         private bool started;
         private bool purchasing;
 
-        public SkillTreeController(ISkillTreeView view, ISkillTreeModel model, IScreenNavigator navigator, IWalletService wallet)
+        public SkillTreeController(ISkillTreeView view, ISkillTreeModel model, IScreenNavigator navigator, IWalletService wallet, IAnalyticsService analytics)
         {
+            this.analytics = analytics;
             this.view = view;
             this.model = model;
             this.navigator = navigator;
@@ -55,7 +58,7 @@ namespace Game.ScreenNavigation
 
         private void ShowTab() => navigator.ResetTo<SkillTreeView>();
         private void BalanceChanged(int cash) { if (view.Visible && !purchasing) Refresh(); }
-        private void OnShown() { view.SelectTab(); Refresh(); }
+        private void OnShown() { view.SelectTab(); analytics.SkillTreeOpened(); Refresh(); }
         private void Select(string id)
         {
             model.Select(id);

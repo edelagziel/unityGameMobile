@@ -17,7 +17,7 @@ namespace Game.Services.Backend
     public sealed class UgsService : IInitializableService
     {
         // Must match the environment name in the Unity Dashboard exactly. No name = production.
-        private const string EnvironmentName = "development";
+        public const string EnvironmentName = "development";
 
         private Task<bool> signingIn;
 
