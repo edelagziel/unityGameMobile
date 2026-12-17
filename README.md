@@ -63,7 +63,9 @@ Final funnel: gameStarted → battle_started → battle_completed → skill_tree
 
 The original Boolean won = true filter returned 0% despite a valid completion with won displayed as 1. Removing the filter produced the result above; the cause was not established. The Boolean parameter remains in code and the event schema. This single-user result provides no evidence of commercial success or statistically meaningful experiment effects. The supplied capture does not establish the funnel date range or conversion window.
 
-**Validation limits:** no Android validation for M7, independent in-game control-player verification, production consent UI or statistically meaningful experiment results. Automated validation and the individual submission checks are recorded in [the milestone report](docs/MILESTONE_7.md). Screenshots were inspected: they expose project/environment identifiers and test-player analytics identifiers, but no credentials or secret keys were observed.
+**Android check — 2026-12-17:** a Development Build on a team phone sent `config_assigned` to **Valid Events** (platform ANDROID, `win_reward` = 200). Its assignment ID matches the server's `userAssignment` event for the Win Reward Experiment, and Invalid Events was empty. The first uploads failed on mobile data with a certificate error; the SDK kept the event and uploaded it after the phone moved to Wi-Fi.
+
+**Validation limits:** no independent in-game control-player verification, production consent UI or statistically meaningful experiment results. Automated validation and the individual submission checks are recorded in [the milestone report](docs/MILESTONE_7.md). Screenshots were inspected: they expose project/environment identifiers and test-player analytics identifiers, but no credentials or secret keys were observed.
 
 ## Milestone 6
 
