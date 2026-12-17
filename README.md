@@ -11,7 +11,7 @@ Battle Forge is a portrait Android card battler for one-thumb play. The design c
 
 1. Open the project with Unity **6000.6.7f1** and press **Play**. The editor starts from Bootstrap and loads Home.
 2. For a phone build, install Android Build Support with its SDK, NDK and OpenJDK. In **File → Build Profiles**, select **Android** and switch platform.
-3. Connect an Android 10 (API 29) or newer ARM64 phone with USB debugging enabled, select the device and choose **Build And Run**.
+3. Connect an Android 10 (API 29) or newer ARM64 phone with USB debugging enabled, select the device and choose **Build And Run**. Turn on **Development Build**; without it the game sends no Analytics events.
 
 ## Architecture
 ![Scenes, services and init order](docs/architecture.webp)
@@ -63,7 +63,9 @@ Final funnel: gameStarted → battle_started → battle_completed → skill_tree
 
 The original Boolean won = true filter returned 0% despite a valid completion with won displayed as 1. Removing the filter produced the result above; the cause was not established. The Boolean parameter remains in code and the event schema. This single-user result provides no evidence of commercial success or statistically meaningful experiment effects. The supplied capture does not establish the funnel date range or conversion window.
 
-**Validation limits:** no Android validation for M7, independent in-game control-player verification, production consent UI or statistically meaningful experiment results. Automated validation and the individual submission checks are recorded in [the milestone report](docs/MILESTONE_7.md). Screenshots were inspected: they expose project/environment identifiers and test-player analytics identifiers, but no credentials or secret keys were observed.
+**Android check — 2026-12-17:** a Development Build on a team phone sent all seven custom events to **Valid Events**. `config_assigned` carried platform ANDROID and `win_reward` = 200, and its assignment ID matches the server's `userAssignment` event for the Win Reward Experiment, and Invalid Events was empty. The first uploads failed on mobile data with a certificate error; the SDK kept the events and uploaded them after the phone moved to Wi-Fi.
+
+**Validation limits:** no independent in-game control-player verification, production consent UI or statistically meaningful experiment results. Automated validation and the individual submission checks are recorded in [the milestone report](docs/MILESTONE_7.md). Screenshots were inspected: they expose project/environment identifiers and test-player analytics identifiers, but no credentials or secret keys were observed.
 
 ## Milestone 6
 
@@ -82,6 +84,8 @@ The original Boolean won = true filter returned 0% despite a valid completion wi
 | `win` | Integer | 210 | 150 | Victory payout |
 | `lose` | Integer | 45 | 30 | Defeat payout |
 | `baseCost` | Integer | 70 | 100 | First level of a curve-priced skill such as Global Training → Army Drills |
+
+Since Milestone 7, `win` is published as 150, with a Game Override of 200 for 50% of players.
 
 Each missing key uses its value from `EconomyConfig.asset`. Offline, signed out, or after a failed fetch, Bootstrap keeps all three local values, including when the SDK has cached settings. If the combined values violate the economy rules (win ≥ 1, 0 ≤ lose ≤ win, baseCost ≥ 1), the whole update is discarded. The authored asset retains its values.
 

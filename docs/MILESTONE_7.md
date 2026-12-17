@@ -41,7 +41,7 @@ Analytics initialization/recording failures are caught by the service and do not
 
 Fresh release run on 2026-12-16 with Unity 6000.6.7f1 in the existing isolated Temp/M7Validation project: **153 total, 153 passed, 0 failed, 0 skipped**, runner exit code 0. No C# compilation errors were reported. This uses the existing import cache; the earlier full compilation succeeded with the known UAC1001 test input warning.
 
-All **338 files** under Assets/Scripts, Assets/Tests and Packages matched the tested copy byte-for-byte at release verification. Coverage includes event payloads, consent eligibility, failure isolation, purchases, duplicate/reentrant battle completion, screen visibility and assignment validation/fallback. No Android build or device test was run.
+All **338 files** under Assets/Scripts, Assets/Tests and Packages matched the tested copy byte-for-byte at release verification. Coverage includes event payloads, consent eligibility, failure isolation, purchases, duplicate/reentrant battle completion, screen visibility and assignment validation/fallback. No Android build or device test was part of this run; the Android check of 2026-12-17 is in the [README](../README.md#milestone-7).
 
 Local ignored evidence: Temp/m7-release-tests.xml and Temp/m7-release-rerun.log. The first sandbox attempt could not connect to Unity licensing; only that agent-launched process was stopped, and the retry with license access succeeded. Existing user Editors were preserved.
 
@@ -53,7 +53,7 @@ See [README evidence](../README.md#milestone-7) for five actual screenshots and 
 
 The enabled development Win Reward Experiment uses win 150 control / 200 treatment at 50% rollout. Treatment and actual assignment UUID were verified in-game/event payload; control was verified only in Remote Config. Final funnel: gameStarted → battle_started → battle_completed → skill_tree_opened → upgrade_bought, without won filter. One user completed all steps (100%); Boolean filter failure cause remains unknown. Keep won in code and schema. Date range/conversion window are not established by the supplied screenshot.
 
-Outstanding: Android M7 validation, independent in-game control player, production consent UI, sufficient population/duration to measure daily play time and D1 retention. Classroom checks provide no statistically meaningful experiment result. [Dated decision](../DECISIONS.md).
+Outstanding: independent in-game control player, production consent UI, sufficient population/duration to measure daily play time and D1 retention. Classroom checks provide no statistically meaningful experiment result. [Dated decision](../DECISIONS.md).
 
 ## Submission requirements (100 points; evidence checklist, not an awarded grade)
 
