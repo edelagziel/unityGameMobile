@@ -11,7 +11,7 @@ Battle Forge is a portrait Android card battler for one-thumb play. The design c
 
 1. Open the project with Unity **6000.6.7f1** and press **Play**. The editor starts from Bootstrap and loads Home.
 2. For a phone build, install Android Build Support with its SDK, NDK and OpenJDK. In **File → Build Profiles**, select **Android** and switch platform.
-3. Connect an Android 10 (API 29) or newer ARM64 phone with USB debugging enabled, select the device and choose **Build And Run**.
+3. Connect an Android 10 (API 29) or newer ARM64 phone with USB debugging enabled, select the device and choose **Build And Run**. Turn on **Development Build**; without it the game sends no Analytics events.
 
 ## Architecture
 ![Scenes, services and init order](docs/architecture.webp)
@@ -82,6 +82,8 @@ The original Boolean won = true filter returned 0% despite a valid completion wi
 | `win` | Integer | 210 | 150 | Victory payout |
 | `lose` | Integer | 45 | 30 | Defeat payout |
 | `baseCost` | Integer | 70 | 100 | First level of a curve-priced skill such as Global Training → Army Drills |
+
+Since Milestone 7, `win` is published as 150, with a Game Override of 200 for 50% of players.
 
 Each missing key uses its value from `EconomyConfig.asset`. Offline, signed out, or after a failed fetch, Bootstrap keeps all three local values, including when the SDK has cached settings. If the combined values violate the economy rules (win ≥ 1, 0 ≤ lose ≤ win, baseCost ≥ 1), the whole update is discarded. The authored asset retains its values.
 
