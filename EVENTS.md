@@ -6,13 +6,12 @@ The names and types below are the Unity Dashboard contract. Integers are C# `int
 | --- | --- | --- | --- |
 | `battle_started` | `LevelController`: once when a new Level battle is shown, including an initially visible Level | None | How many players begin a battle? |
 | `battle_completed` | `LevelController`: once after the result is accepted and its reward granted | `won: bool`, `duration_sec: int`, `cash_earned: int` | Do players win, how long do battles take, and what do they earn? |
-| `skill_tree_opened` | `SkillTreeController.OnShown`: when the screen becomes visible; changing trees, selection, balance updates and purchase refreshes do not record it | None | Do players reach permanent progression? |
 | `shop_opened` | `ShopController.OnShown`: when the Shop becomes visible | None | Do players visit the Shop placeholder? |
-| `upgrade_bought` | `SkillService.Purchase`: only after the wallet saves a successful purchase receipt | `upgrade_id: string`, `price: int`, `new_level: int` | Which permanent upgrades are bought, at what price and resulting level? |
+| `upgrade_bought` | Nothing records it since the Skill Tree was removed; the future Upgrade system should record it only after the wallet saves a successful purchase receipt | `upgrade_id: string`, `price: int`, `new_level: int` | Which permanent upgrades are bought, at what price and resulting level? |
 | `cash_earned` | `BattleRewardGranter.Grant`: after a positive gameplay reward is saved | `amount: int`, `source: string` | How much Cash enters the economy, and from where? |
 | `config_assigned` | `UgsRemoteConfigService`: after a successful **remote** fetch passes validation and is applied | `assignment_id: string`, `win_reward: int` | Which real Remote Config assignment and effective win reward did this session receive? |
 
-`upgrade_id` is the existing receipted product ID, e.g. `skill/global/player/drill` or `skill/swordsman/card.1/damage`. It includes the authored tree, owner and skill so shared skill IDs remain unambiguous. `new_level` and `price` are the accepted target and quoted Cash price, not values recomputed after the purchase.
+`upgrade_id` is the receipted product ID (the removed Skill Tree used IDs such as `skill/global/player/drill`; the new system defines its own). `new_level` and `price` are the accepted target and quoted Cash price, not values recomputed after the purchase.
 
 `source` currently equals `battle`: this is the only implemented gameplay Cash grant. Loading/restoring balances, spending, and purchases do not emit `cash_earned`. Zero rewards emit completion with `cash_earned = 0` and no income event. Cash amounts use the actual balance increase, including saturation at the wallet's integer limit.
 
@@ -22,7 +21,7 @@ The names and types below are the Unity Dashboard contract. Integers are C# `int
 
 ## Funnel
 
-`gameStarted` → `battle_started` → `battle_completed` → `skill_tree_opened` → `upgrade_bought`
+`gameStarted` → `battle_started` → `battle_completed` → `upgrade_bought` (`skill_tree_opened` was removed with the Skill Tree; the Dashboard funnel may still list it)
 
 The development funnel **Battle to Upgrade Conversion** measures session start → battle completion regardless of outcome → skill tree → upgrade purchase, without a Boolean filter. On 2026-12-16 it showed 100% across five steps for one development user. The original won = true filter showed 0% despite a valid event displaying won as 1; the cause was not established. The Boolean parameter remains in the schema and production code. The supplied capture does not establish date range or conversion window. `gameStarted` is an automatic Unity standard event; the game must not record a duplicate custom event. [Unity standard events](https://docs.unity.com/en-us/analytics/events/standard-events).
 
