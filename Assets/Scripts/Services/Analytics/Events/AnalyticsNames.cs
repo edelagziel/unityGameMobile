@@ -4,7 +4,6 @@ namespace Game.Services.Analytics
     {
         public const string BattleStarted = "battle_started";
         public const string BattleCompleted = "battle_completed";
-        public const string SkillTreeOpened = "skill_tree_opened";
         public const string ShopOpened = "shop_opened";
         public const string UpgradeBought = "upgrade_bought";
         public const string CashEarned = "cash_earned";

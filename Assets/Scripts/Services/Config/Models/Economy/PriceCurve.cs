@@ -7,7 +7,7 @@ namespace Game.Services.Config
     /// A price that grows with every purchase: price = round(baseCost × growth^level),
     /// where level is how many were already bought. The same formula as the economy sheet.
     /// Plain data from the Inspector (a struct: never null, nothing to create).
-    /// Reusable for any repeated purchase: Skill tree upgrades now, minion prices later.
+    /// Reusable for any repeated purchase: upgrades now, minion prices later.
     /// </summary>
     [Serializable]
     public struct PriceCurve

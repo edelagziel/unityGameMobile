@@ -14,7 +14,7 @@ namespace Game.Services.Config
         [SerializeField] private BattleRewards battleRewards;
 
         [Header("Sinks · Cash out")]
-        [Tooltip("The Skill tree upgrade: the big sink.")]
+        [Tooltip("The Upgrade price curve: the big sink.")]
         [SerializeField] private PriceCurve upgrade;
 
         public BattleRewards BattleRewards => battleRewards;

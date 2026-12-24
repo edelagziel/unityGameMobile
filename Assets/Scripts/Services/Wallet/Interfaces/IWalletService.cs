@@ -3,7 +3,7 @@ using System;
 namespace Game.Services.Wallet
 {
     /// <summary>
-    /// The player's Cash: the meta currency earned after battles and spent on cards and Skill tree upgrades.
+    /// The player's Cash: the meta currency earned after battles and spent on cards and upgrades.
     /// </summary>
     public interface IWalletService
     {

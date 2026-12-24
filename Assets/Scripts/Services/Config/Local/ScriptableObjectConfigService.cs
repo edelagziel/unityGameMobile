@@ -20,7 +20,6 @@ namespace Game.Services.Config
         }
 
         public IEconomyConfig Economy { get; private set; }
-        public System.Collections.Generic.IReadOnlyList<Game.Services.Skills.SkillTreeDefinition> SkillTrees  => defaults.SkillTrees;
 
         public bool ApplyRemoteEconomy(int win, int lose, int baseCost)
         {
