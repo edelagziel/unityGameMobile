@@ -30,7 +30,7 @@ namespace Game.Bootstrap
         {
             // 30 FPS on the phone (see DECISIONS.md). The Editor keeps its own pacing:
             // a capped Editor delays UI rendering and breaks UI play mode tests.
-            if (!Application.isEditor) Application.targetFrameRate = 30;
+            if (!Application.isEditor) Application.targetFrameRate = 60;
 
             for (var i = 0; i < services.Count; i++)
             {
