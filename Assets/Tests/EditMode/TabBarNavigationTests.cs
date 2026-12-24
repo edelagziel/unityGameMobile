@@ -15,7 +15,6 @@ namespace Game.ScreenNavigation.Tests
     public sealed class TabBarNavigationTests
     {
         private GameObject root;
-        private FakeConfig skillConfig;
         private Button[] buttons;
         private GameObject[] highlights;
         private Button settingsButton;
@@ -51,10 +50,10 @@ namespace Game.ScreenNavigation.Tests
             Assign(mainMenu, "playButton", playButton);
             var shop = CreateComponent<ShopView>("Shop");
             var inventory = CreateComponent<InventoryView>("Inventory");
-            var skillTree = CreateComponent<SkillTreeView>("SkillTree");
+            var upgrades = CreateComponent<UpgradesView>("Upgrades");
             var recipes = CreateComponent<RecipesView>("Recipes");
 
-            var views = new TabbedScreenView[] { shop, inventory, mainMenu, skillTree, recipes };
+            var views = new TabbedScreenView[] { shop, inventory, mainMenu, upgrades, recipes };
             var selection = new TabHighlightSelection();
             for (var i = 0; i < views.Length; i++)
             {
@@ -68,17 +67,16 @@ namespace Game.ScreenNavigation.Tests
             var level = CreateComponent<LevelView>("Level screen");
             Assign(settings, "backButton", CreateComponent<Button>("Back", settings.transform));
             Assign(level, "backButton", CreateComponent<Button>("Back", level.transform));
-            var registry = new ScreenRegistry(mainMenu, shop, inventory, skillTree, recipes, settings, level);
+            var registry = new ScreenRegistry(mainMenu, shop, inventory, upgrades, recipes, settings, level);
             var screenNavigator = new ScreenNavigator(new ScreenNavigationHistory(), registry);
             navigator = new RecordingNavigator(screenNavigator);
             shopController = new ShopController(shop, new ShopModel(), navigator, analytics);
-            skillConfig = new FakeConfig(150, 30);
             controllers = new IStartable[]
             {
                 new MainMenuController(mainMenu, new MainMenuModel(), navigator),
                 shopController,
                 new InventoryController(inventory, new InventoryModel(), navigator),
-                new SkillTreeController(skillTree, new SkillTreeModel(new Game.Services.Skills.SkillService(skillConfig, null, new Game.Services.Analytics.NullAnalyticsService())), navigator, new FakeWallet(), analytics),
+                new UpgradesController(upgrades, new UpgradesModel(), navigator),
                 new RecipesController(recipes, new RecipesModel(), navigator)
             };
             root.SetActive(true);
@@ -94,7 +92,6 @@ namespace Game.ScreenNavigation.Tests
             if (controllers != null)
                 foreach (var controller in controllers) (controller as IDisposable)?.Dispose();
             if (root != null) UnityEngine.Object.DestroyImmediate(root);
-            skillConfig?.Dispose();
         }
 
         [Test]
@@ -103,7 +100,7 @@ namespace Game.ScreenNavigation.Tests
             var destinations = new[]
             {
                 typeof(ShopView), typeof(InventoryView), typeof(MainMenuView),
-                typeof(SkillTreeView), typeof(RecipesView)
+                typeof(UpgradesView), typeof(RecipesView)
             };
             Assert.IsTrue(highlights[2].activeSelf);
             for (var destination = 0; destination < buttons.Length; destination++)
@@ -135,12 +132,10 @@ namespace Game.ScreenNavigation.Tests
             shopController.Start();
             buttons[0].onClick.Invoke();
             buttons[1].onClick.Invoke();
-            buttons[3].onClick.Invoke();
             foreach (var controller in controllers) controller.Start();
-            CollectionAssert.AreEqual(new[] { "shop_opened", "skill_tree_opened" }, analyticsClient.Events.Select(e => e.Name));
+            CollectionAssert.AreEqual(new[] { "shop_opened" }, analyticsClient.Events.Select(e => e.Name));
             buttons[1].onClick.Invoke();
-            buttons[3].onClick.Invoke();
-            Assert.AreEqual(2, analyticsClient.Events.Count(e => e.Name == "skill_tree_opened"));
+            Assert.AreEqual(1, analyticsClient.Events.Count(e => e.Name == "shop_opened"));
         }
 
         [Test]
