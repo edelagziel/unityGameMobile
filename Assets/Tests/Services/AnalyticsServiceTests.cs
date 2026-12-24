@@ -47,23 +47,22 @@ namespace Game.Services.Tests
         {
             Initialize();
             analytics.BattleStarted();
-            analytics.SkillTreeOpened();
             analytics.ShopOpened();
             analytics.UpgradeBought("skill/global/player/drill", 100, 1);
             analytics.CashEarned(200, "battle");
             analytics.ConfigAssigned("sdk-assignment", 200);
-            CollectionAssert.AreEqual(new[] { "battle_started", "skill_tree_opened", "shop_opened", "upgrade_bought", "cash_earned", "config_assigned" }, client.Events.Select(e => e.Name));
-            foreach (var e in client.Events.Take(3)) Assert.IsEmpty(e.Parameters);
-            CollectionAssert.AreEquivalent(new[] { "upgrade_id", "price", "new_level" }, client.Events[3].Parameters.Keys);
-            Assert.AreEqual("skill/global/player/drill", client.Events[3].Parameters["upgrade_id"]);
-            Assert.AreEqual(100, client.Events[3].Parameters["price"]);
-            Assert.AreEqual(1, client.Events[3].Parameters["new_level"]);
-            CollectionAssert.AreEquivalent(new[] { "amount", "source" }, client.Events[4].Parameters.Keys);
-            Assert.AreEqual(200, client.Events[4].Parameters["amount"]);
-            Assert.AreEqual("battle", client.Events[4].Parameters["source"]);
-            CollectionAssert.AreEquivalent(new[] { "assignment_id", "win_reward" }, client.Events[5].Parameters.Keys);
-            Assert.AreEqual("sdk-assignment", client.Events[5].Parameters["assignment_id"]);
-            Assert.AreEqual(200, client.Events[5].Parameters["win_reward"]);
+            CollectionAssert.AreEqual(new[] { "battle_started", "shop_opened", "upgrade_bought", "cash_earned", "config_assigned" }, client.Events.Select(e => e.Name));
+            foreach (var e in client.Events.Take(2)) Assert.IsEmpty(e.Parameters);
+            CollectionAssert.AreEquivalent(new[] { "upgrade_id", "price", "new_level" }, client.Events[2].Parameters.Keys);
+            Assert.AreEqual("skill/global/player/drill", client.Events[2].Parameters["upgrade_id"]);
+            Assert.AreEqual(100, client.Events[2].Parameters["price"]);
+            Assert.AreEqual(1, client.Events[2].Parameters["new_level"]);
+            CollectionAssert.AreEquivalent(new[] { "amount", "source" }, client.Events[3].Parameters.Keys);
+            Assert.AreEqual(200, client.Events[3].Parameters["amount"]);
+            Assert.AreEqual("battle", client.Events[3].Parameters["source"]);
+            CollectionAssert.AreEquivalent(new[] { "assignment_id", "win_reward" }, client.Events[4].Parameters.Keys);
+            Assert.AreEqual("sdk-assignment", client.Events[4].Parameters["assignment_id"]);
+            Assert.AreEqual(200, client.Events[4].Parameters["win_reward"]);
         }
 
         [Test]

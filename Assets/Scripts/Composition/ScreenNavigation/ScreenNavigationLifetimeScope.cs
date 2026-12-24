@@ -17,8 +17,7 @@ namespace Game.ScreenNavigation
 
             foreach (var screen in screens)
             {
-                var registration = builder.RegisterComponent(screen).As(screen.GetType());
-                if (screen is SkillTreeView) registration.As<ISkillTreeView>();
+                builder.RegisterComponent(screen).As(screen.GetType());
             }
 
             builder.RegisterInstance(screenRegistry);
@@ -28,7 +27,7 @@ namespace Game.ScreenNavigation
             builder.Register<SettingsModel>(Lifetime.Scoped);
             builder.Register<ShopModel>(Lifetime.Scoped);
             builder.Register<InventoryModel>(Lifetime.Scoped);
-            builder.Register<SkillTreeModel>(Lifetime.Scoped).As<ISkillTreeModel>().AsSelf();
+            builder.Register<UpgradesModel>(Lifetime.Scoped);
             builder.Register<RecipesModel>(Lifetime.Scoped);
             builder.Register<LevelModel>(Lifetime.Scoped);
             builder.Register<BattleRewardGranter>(Lifetime.Scoped);
@@ -36,7 +35,7 @@ namespace Game.ScreenNavigation
             builder.RegisterEntryPoint<SettingsController>(Lifetime.Scoped).AsSelf();
             builder.RegisterEntryPoint<ShopController>(Lifetime.Scoped).AsSelf();
             builder.RegisterEntryPoint<InventoryController>(Lifetime.Scoped).AsSelf();
-            builder.RegisterEntryPoint<SkillTreeController>(Lifetime.Scoped).AsSelf();
+            builder.RegisterEntryPoint<UpgradesController>(Lifetime.Scoped).AsSelf();
             builder.RegisterEntryPoint<RecipesController>(Lifetime.Scoped).AsSelf();
             builder.RegisterEntryPoint<LevelController>(Lifetime.Scoped).AsSelf();
             builder.RegisterEntryPoint<ScreenNavigationInitializer>(Lifetime.Scoped);

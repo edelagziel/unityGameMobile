@@ -27,7 +27,6 @@ namespace Game.Services.Analytics
         public void BattleStarted() => Record(() => new BattleStartedEvent());
         public void BattleCompleted(BattleOutcome outcome, int durationSec, int cashEarned) =>
             Record(() => new BattleCompletedEvent(outcome == BattleOutcome.Win, durationSec, cashEarned));
-        public void SkillTreeOpened() => Record(() => new SkillTreeOpenedEvent());
         public void ShopOpened() => Record(() => new ShopOpenedEvent());
         public void UpgradeBought(string upgradeId, int price, int newLevel) =>
             Record(() => new UpgradeBoughtEvent(upgradeId, price, newLevel));

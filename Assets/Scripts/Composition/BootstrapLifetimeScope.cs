@@ -78,7 +78,6 @@ namespace Game.Bootstrap
             builder.Register<UgsRemoteConfigService>(Lifetime.Singleton).As<IInitializableService>();
             builder.Register<WalletService>(Lifetime.Singleton).AsImplementedInterfaces();          // Wallet: loads Cash from Save
 
-            builder.Register<Game.Services.Skills.SkillService>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<GameRestart>(Lifetime.Singleton).As<Game.Services.IGameRestart>();
             builder.RegisterEntryPoint<BootstrapFlow>().WithParameter("firstScene", firstScene);
         }

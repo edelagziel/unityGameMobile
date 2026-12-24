@@ -7,7 +7,6 @@ namespace Game.Services.Analytics
     {
         public void BattleStarted() { }
         public void BattleCompleted(BattleOutcome outcome, int durationSec, int cashEarned) { }
-        public void SkillTreeOpened() { }
         public void ShopOpened() { }
         public void UpgradeBought(string upgradeId, int price, int newLevel) { }
         public void CashEarned(int amount, string source) { }

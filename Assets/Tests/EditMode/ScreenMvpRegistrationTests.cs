@@ -42,7 +42,7 @@ namespace Game.ScreenNavigation.Tests
                 CreateView<SettingsView>(),
                 CreateView<ShopView>(),
                 CreateView<InventoryView>(),
-                CreateView<SkillTreeView>(),
+                CreateView<UpgradesView>(),
                 CreateView<RecipesView>(),
                 CreateView<LevelView>()
             };
@@ -73,7 +73,6 @@ namespace Game.ScreenNavigation.Tests
                 builder.RegisterInstance(new UgsService()); // not initialized: PlayerId is null, like offline
                 builder.RegisterInstance<Game.Services.IGameRestart>(new RecordingRestart());
                 builder.RegisterInstance<IConfigService>(config);
-                builder.RegisterInstance<Game.Services.Skills.ISkillService>(new Game.Services.Skills.SkillService(config, null, new Game.Services.Analytics.NullAnalyticsService()));
             }))
             {
                 scope.Build();
@@ -85,7 +84,7 @@ namespace Game.ScreenNavigation.Tests
                 typeof(SettingsModel), typeof(SettingsController),
                 typeof(ShopModel), typeof(ShopController),
                 typeof(InventoryModel), typeof(InventoryController),
-                typeof(SkillTreeModel), typeof(SkillTreeController),
+                typeof(UpgradesModel), typeof(UpgradesController),
                 typeof(RecipesModel), typeof(RecipesController),
                 typeof(LevelModel), typeof(LevelController),
                 typeof(BattleRewardGranter)
