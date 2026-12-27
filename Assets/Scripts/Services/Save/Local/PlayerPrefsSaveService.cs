@@ -61,6 +61,8 @@ namespace Game.Services.Save
             PlayerPrefs.Save();
         }
 
+        public void SaveNow() => PlayerPrefs.Save();
+
         private static string StorageKey(string key)
         {
             if (string.IsNullOrWhiteSpace(key))

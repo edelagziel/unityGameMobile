@@ -112,6 +112,10 @@ namespace Game.Services.Save
             device.Delete(key);
         }
 
+        // Every change is already on the device (Commit). This makes sure it is on the disk before a kill.
+        // The cloud copy is pushed separately, in OnFocusChanged or at the next launch.
+        public void SaveNow() => device.SaveNow();
+
         /// <summary>Pushes the save to the cloud if it is dirty. Never throws: on failure it stays dirty.</summary>
         public async Task SyncAsync()
         {

@@ -2,6 +2,7 @@ using System;
 using System.Reflection;
 using Game.ScreenNavigation;
 using Game.Services.Backend;
+using Game.Services.Haptics;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -20,6 +21,7 @@ namespace Game.ScreenNavigation.Tests
         private Button settingsBackButton;
         private Button levelBackButton;
         private Toggle soundToggle;
+        private Toggle vibrationToggle;
         private RecordingNavigator navigator;
 
         [SetUp]
@@ -46,6 +48,9 @@ namespace Game.ScreenNavigation.Tests
             soundToggle.transform.SetParent(settings.transform);
             Assign(settings, "backButton", settingsBackButton);
             Assign(settings, "soundToggle", soundToggle);
+            vibrationToggle = new GameObject("Vibration").AddComponent<Toggle>();
+            vibrationToggle.transform.SetParent(settings.transform);
+            Assign(settings, "vibrationToggle", vibrationToggle);
 
             level = CreateView<LevelView>("Level");
             levelBackButton = CreateButton(level.transform, "Back");
@@ -55,6 +60,12 @@ namespace Game.ScreenNavigation.Tests
             var resultPanel = new GameObject("Result").AddComponent<BattleResultPanel>();
             resultPanel.transform.SetParent(level.transform);
             Assign(level, "resultPanel", resultPanel);
+            var reminderQuestion = new GameObject("Reminder question").AddComponent<ReminderQuestion>();
+            reminderQuestion.transform.SetParent(resultPanel.transform);
+            Assign(level, "reminderQuestion", reminderQuestion);
+            var pausePanel = new GameObject("Pause").AddComponent<PausePanel>();
+            pausePanel.transform.SetParent(level.transform);
+            Assign(level, "pausePanel", pausePanel);
 
             navigator = new RecordingNavigator();
             root.SetActive(true);
@@ -93,7 +104,8 @@ namespace Game.ScreenNavigation.Tests
         {
             var model = new SettingsModel();
             model.SetSoundEnabled(false);
-            var controller = new SettingsController(settings, navigator, model, new UgsService(), new RecordingRestart());
+            var controller = new SettingsController(settings, navigator, model, new UgsService(), new RecordingRestart(),
+                new FakeSettings(), new RecordingHaptics());
             controller.Start();
 
             Assert.IsFalse(soundToggle.isOn);
@@ -111,11 +123,32 @@ namespace Game.ScreenNavigation.Tests
         }
 
         [Test]
+        public void VibrationToggleShowsAndChangesTheSavedSetting()
+        {
+            var saved = new FakeSettings { VibrationOn = false };
+            var haptics = new RecordingHaptics();
+            var controller = new SettingsController(settings, navigator, new SettingsModel(), new UgsService(),
+                new RecordingRestart(), saved, haptics);
+            controller.Start();
+            Assert.IsFalse(vibrationToggle.isOn, "the screen shows what was saved");
+            Assert.IsEmpty(haptics.Played);
+
+            vibrationToggle.isOn = true;
+            Assert.IsTrue(saved.VibrationOn);
+            CollectionAssert.AreEqual(new[] { Haptic.Tap }, haptics.Played);
+
+            controller.Dispose();
+            vibrationToggle.isOn = false;
+            Assert.IsTrue(saved.VibrationOn);
+        }
+
+        [Test]
         public void LevelOwnsBackActionAndUnsubscribes()
         {
             using var config = new FakeConfig(win: 150, lose: 30);
             var controller = new LevelController(level, new LevelModel(), navigator,
-                new BattleRewardGranter(config, new FakeWallet(), new Game.Services.Analytics.NullAnalyticsService()), new Game.Services.Analytics.NullAnalyticsService());
+                new BattleRewardGranter(config, new FakeWallet(), new Game.Services.Analytics.NullAnalyticsService()), new Game.Services.Analytics.NullAnalyticsService(),
+                new RecordingHaptics());
             controller.Start();
 
             levelBackButton.onClick.Invoke();

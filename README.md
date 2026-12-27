@@ -22,6 +22,36 @@ Battle Forge is a portrait Android card battler for one-thumb play. The design c
 - **Home scopes.** Home has two children of the persistent Bootstrap scope. `HomeLifetimeScope` wires the Cash HUD to the wallet. `ScreenNavigationLifetimeScope` owns screen navigation, the Level screen and its battle reward flow.
 - **Runtime assemblies.** `Game` contains Bootstrap and the Cash HUD. `Game.ScreenNavigation` contains the navigator and screens. Both depend on `Services`, which has no dependency on either assembly. [Folder and assembly conventions](AGENTS.md#folder-ownership)
 
+## Milestone 8
+
+When the phone interrupts: a call, Home, another app, a kill. One component, [AppLifecycle](Assets/Scripts/Bootstrap/AppLifecycle.cs), hears it from Android and tells the rest of the game.
+
+| Android says | The game does |
+| --- | --- |
+| Focus lost (notification shade, a dialog) | Saves |
+| Paused (Home, a call, another app) | Saves, and schedules one reminder |
+| Back | Cancels the reminder. In a battle: stops game time and shows the pause screen |
+| Killed | Android sends nothing, so everything is already done |
+
+**Survives a kill.** Cash is written to the phone the moment it changes, and `SaveNow()` runs again when the game loses focus and when it is paused. Nothing waits for `OnApplicationQuit`. **Video:** [win a battle → swipe the game away → open it again → the Cash is there](https://drive.google.com/file/d/13YonRZ8lcuyvN4ZD04M9FWmai6z1XrQX/view?usp=sharing)
+
+**Pause on return.** Coming back during a battle shows a pause screen with Resume. The battle timer adds up `Time.deltaTime`, so it does not count time in the background or on the pause screen.
+
+**Return reminder.** After a won battle the game asks "Want a reminder for your next battle?", and only a Yes opens Android's permission dialog. One reminder is scheduled when the player leaves, 24 hours later and only between 09:00 and 22:00, and cancelled when they come back. In a Development Build it comes after about 10 seconds, so it can be tested. [Decision and rule](DECISIONS.md)
+
+<img src="docs/milestone-8/reminder.jpg" width="280" alt="The reminder on a phone">
+
+**Haptics.** [AndroidHaptics](Assets/Scripts/Services/Haptics/AndroidHaptics.cs) calls Android's `VibrationEffect` through `AndroidJavaObject`. Settings has a **Vibration** toggle, on by default and saved.
+
+| Moment | Effect |
+| --- | --- |
+| A battle starts | `EFFECT_CLICK` |
+| Victory | `EFFECT_HEAVY_CLICK` |
+| Defeat | `EFFECT_TICK` |
+| Vibration turned on | `EFFECT_TICK` |
+
+**Permissions.** Every permission in the final manifest, who added it and why: [PERMISSIONS.md](PERMISSIONS.md)
+
 ## Milestone 7
 
 **Analytics architecture.** `Assets/Scripts/Services/Analytics` adds constructor-injected `IAnalyticsService` and `UgsAnalyticsService` in the Services assembly. Typed event payloads and centralized names define the exact [EVENTS.md](EVENTS.md) contract. `UgsAnalyticsClient` alone records through Unity Analytics. Tests replace `IAnalyticsClient` with an in-memory recorder or use an explicit no-op service.
@@ -155,6 +185,7 @@ https://github.com/user-attachments/assets/0fc4849c-0829-4a94-8acf-947168882d1f
 | `pitch.md` | One-page pitch of the game |
 | [PERFORMANCE.md](PERFORMANCE.md) | Milestone 5: phone, problem, cause, fix and before/after Profiler numbers |
 | [DECISIONS.md](DECISIONS.md) | Every real decision the team made, and why |
+| [PERMISSIONS.md](PERMISSIONS.md) | Milestone 8: every Android permission in the build, who added it and why |
 | [CREDITS.md](CREDITS.md) | Where every piece of art, the font and the libraries come from |
 | [Config assets](Assets/Config) | Root game configuration and the economy defaults for battle rewards and upgrade prices |
 | `AGENTS.md` | Context for AI coding tools: architecture, rules, conventions |

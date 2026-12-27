@@ -15,6 +15,11 @@ namespace Game.ScreenNavigation
 
         [Header("End of the battle")]
         [SerializeField] private BattleResultPanel resultPanel;
+        [Tooltip("\"Want a reminder?\", inside the Result panel. Hidden until a won battle.")]
+        [SerializeField] private ReminderQuestion reminderQuestion;
+
+        [Header("Back from another app")]
+        [SerializeField] private PausePanel pausePanel;
 
         public event Action Shown;
         public event Action BackPressed;
@@ -28,10 +33,27 @@ namespace Game.ScreenNavigation
             remove { if (resultPanel != null) resultPanel.BackToMenuPressed -= value; }
         }
 
+        /// <summary>The answer to "Want a reminder?": true for Yes, false for Not now.</summary>
+        public event Action<bool> ReminderAnswered
+        {
+            add { if (reminderQuestion != null) reminderQuestion.Answered += value; }
+            remove { if (reminderQuestion != null) reminderQuestion.Answered -= value; }
+        }
+
+        public event Action ResumePressed
+        {
+            add { if (pausePanel != null) pausePanel.ResumePressed += value; }
+            remove { if (pausePanel != null) pausePanel.ResumePressed -= value; }
+        }
+
         public bool IsResultShown => resultPanel != null && resultPanel.IsShown;
+        public bool IsReminderQuestionShown => reminderQuestion != null && reminderQuestion.IsShown;
+        public bool IsPauseShown => pausePanel != null && pausePanel.IsShown;
 
         private void Awake()
         {
+            if (reminderQuestion == null || pausePanel == null)
+                Debug.LogError("LevelView needs the Reminder question and the Pause panel.", this);
             if (backButton == null || winButton == null || loseButton == null || resultPanel == null)
             {
                 Debug.LogError("LevelView needs the Back, Win and Lose buttons and the Result panel.", this);
@@ -53,11 +75,18 @@ namespace Game.ScreenNavigation
         public override void Show()
         {
             if (resultPanel != null) resultPanel.Hide();
+            HideReminderQuestion();
+            HidePause();
             base.Show();
             Shown?.Invoke();
         }
 
         public void ShowResult(BattleOutcome outcome, int reward) => resultPanel.Show(outcome, reward);
+
+        public void ShowReminderQuestion() { if (reminderQuestion != null) reminderQuestion.Show(); }
+        public void HideReminderQuestion() { if (reminderQuestion != null) reminderQuestion.Hide(); }
+        public void ShowPause() { if (pausePanel != null) pausePanel.Show(); }
+        public void HidePause() { if (pausePanel != null) pausePanel.Hide(); }
 
         private void OnBackClicked() => BackPressed?.Invoke();
         private void OnWinClicked() => Finished?.Invoke(BattleOutcome.Win);

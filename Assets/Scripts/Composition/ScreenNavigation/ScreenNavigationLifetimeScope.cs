@@ -38,6 +38,8 @@ namespace Game.ScreenNavigation
             builder.RegisterEntryPoint<UpgradesController>(Lifetime.Scoped).AsSelf();
             builder.RegisterEntryPoint<RecipesController>(Lifetime.Scoped).AsSelf();
             builder.RegisterEntryPoint<LevelController>(Lifetime.Scoped).AsSelf();
+            builder.RegisterEntryPoint<PauseController>(Lifetime.Scoped).AsSelf();
+            builder.RegisterEntryPoint<ReminderController>(Lifetime.Scoped).AsSelf();
             builder.RegisterEntryPoint<ScreenNavigationInitializer>(Lifetime.Scoped);
 
             builder.Register<TabHighlightSelection>(Lifetime.Scoped);

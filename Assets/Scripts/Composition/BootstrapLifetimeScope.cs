@@ -2,7 +2,10 @@ using Game.Services;
 using Game.Services.Analytics;
 using Game.Services.Backend;
 using Game.Services.Config;
+using Game.Services.Haptics;
+using Game.Services.Notifications;
 using Game.Services.Save;
+using Game.Services.Settings;
 using Game.Services.Wallet;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -61,7 +64,21 @@ namespace Game.Bootstrap
         protected override void Configure(IContainerBuilder builder)
         {
             // Services, in init order: BootstrapFlow starts them from top to bottom.
-            // UGS goes first: Cloud Save and Remote Config need a signed-in player.
+            // Settings, haptics and reminders need no network, so they start first:
+            // an old reminder is cancelled the moment the game opens.
+            // Settings belong to this phone, so they get their own PlayerPrefs save, not the cloud one.
+            builder.Register<SettingsService>(_ => new SettingsService(new PlayerPrefsSaveService()), Lifetime.Singleton)
+                .AsImplementedInterfaces();
+#if UNITY_ANDROID && !UNITY_EDITOR
+            builder.Register<AndroidHaptics>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<AndroidNotificationService>(Lifetime.Singleton).AsImplementedInterfaces();
+#else
+            // The Editor has no Java: the same calls write a line in the Console.
+            builder.Register<LogHaptics>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<LogNotificationService>(Lifetime.Singleton).AsImplementedInterfaces();
+#endif
+
+            // UGS goes next: Cloud Save and Remote Config need a signed-in player.
             builder.Register<UgsService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces(); // 0 · UGS: services + anonymous sign-in
             builder.Register<UgsAnalyticsClient>(Lifetime.Singleton).As<IAnalyticsClient>();
             builder.Register<UgsAnalyticsService>(Lifetime.Singleton).AsImplementedInterfaces();
@@ -77,6 +94,13 @@ namespace Game.Bootstrap
                 .AsSelf().AsImplementedInterfaces();
             builder.Register<UgsRemoteConfigService>(Lifetime.Singleton).As<IInitializableService>();
             builder.Register<WalletService>(Lifetime.Singleton).AsImplementedInterfaces();          // Wallet: loads Cash from Save
+
+            // Listens to Android's pause and focus messages. A child of this object, so it lives in every scene.
+            // The callback creates it as soon as the container is ready, before any screen asks for it.
+            builder.RegisterComponentOnNewGameObject<AppLifecycle>(Lifetime.Singleton, nameof(AppLifecycle))
+                .UnderTransform(transform)
+                .AsImplementedInterfaces();
+            builder.RegisterBuildCallback(container => container.Resolve<Game.Services.IAppLifecycle>());
 
             builder.Register<GameRestart>(Lifetime.Singleton).As<Game.Services.IGameRestart>();
             builder.RegisterEntryPoint<BootstrapFlow>().WithParameter("firstScene", firstScene);

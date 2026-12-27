@@ -99,6 +99,7 @@ namespace Game.Services.Tests
             public T Load<T>(string key, T fallback = default) => values.TryGetValue(key, out var value) ? (T)value : fallback;
             public void Save<T>(string key, T value) => values[key] = value;
             public void Delete(string key) => values.Remove(key);
+            public void SaveNow() { }
         }
     }
 }

@@ -2,6 +2,28 @@ Battle Forge — Decisions Log
 
 Record real design and technical decisions, with the newest entries first.
 
+2026-12-27 — Milestone 8: when we ask for notifications, and our reminder rule
+
+Options: Ask at launch / after a won battle, behind our own question / only from Settings. Remind every few hours / once, 24 hours after leaving / on days 1, 3 and 7.
+
+Chose, the permission: Never at launch. After a won battle the result panel asks "Want a reminder for your next battle?". Only **Yes** opens Android's permission dialog. After **Not now** we ask again at the first win at least 3 days later. After **Don't allow** in Android's dialog we do not ask again.
+
+Chose, the reminder:
+
+- **When:** 24 hours after the player leaves the game, so at the hour they played yesterday. Only between 09:00 and 22:00; a night time moves to 09:00.
+- **What text:** "150 Cash is waiting" / "Win your next battle to earn it." The number is the player's real win reward from `IConfigService`, so it is also true for the 200-Cash group of the Win Reward Experiment.
+- **How often:** One. Leaving replaces the old reminder, coming back cancels it, and an ignored reminder is not repeated.
+
+Why: At launch the player does not know the game yet, and Android shows its dialog only twice, so asking there wastes a chance. After a win the player knows what they would come back for. One true, specific reminder helps the player; several, or one at night, make them mute the game or uninstall it. We did not build the day 1 / 3 / 7 ladder: without a daily reward we would have nothing new to say on day 3. "Around the same time tomorrow" does not need an exact alarm, so we do not ask for that permission.
+
+Trade-off: A player who tapped "Don't allow" by mistake has no switch inside the game yet. A Reminders toggle in Settings is the next step.
+
+Code: [ReminderRule.cs](Assets/Scripts/Services/Notifications/ReminderRule.cs) (when and what text), [ReminderController.cs](Assets/Scripts/ScreenNavigation/Screens/Level/ReminderController.cs) (when we ask).
+
+AI: Claude read the Lesson 8 slides and our code, proposed this rule and wrote the code and the tests.
+
+Who: Alan (implementation); Eden (pending confirmation)
+
 2026-12-16 — Milestone 7: Win Reward Experiment
 
 Chose: Constructor-injected IAnalyticsService / UgsAnalyticsService, initialized through Bootstrap after UGS with development-only automatic consent. VContainer supplies the wrapper to consumers; screens never record through the SDK. See [EVENTS.md](EVENTS.md) for schemas and recording locations.

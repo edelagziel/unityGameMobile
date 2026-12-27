@@ -9,6 +9,7 @@ namespace Game.ScreenNavigation
     {
         [SerializeField] private Button backButton;
         [SerializeField] private Toggle soundToggle;
+        [SerializeField] private Toggle vibrationToggle;
         [Tooltip("Shows the signed-in player's ID (Unity Authentication).")]
         [SerializeField] private TMP_Text playerIdLabel;
         [Header("Account (username + password)")]
@@ -19,6 +20,7 @@ namespace Game.ScreenNavigation
         [SerializeField] private TMP_Text accountStatusLabel;
         public event Action BackPressed;
         public event Action<bool> SoundChanged;
+        public event Action<bool> VibrationChanged;
         /// <summary>Raised each time the screen opens, so the controller can show fresh data.</summary>
         public event Action Shown;
         /// <summary>"Create account": add a username and password to this player. Gives username, password.</summary>
@@ -33,8 +35,10 @@ namespace Game.ScreenNavigation
                 Debug.LogError("SettingsView needs a Back button reference.", this);
                 return;
             }
+            if (vibrationToggle == null) Debug.LogError("SettingsView needs the Vibration toggle.", this);
             backButton.onClick.AddListener(OnBackClicked);
             if (soundToggle != null) soundToggle.onValueChanged.AddListener(OnSoundChanged);
+            if (vibrationToggle != null) vibrationToggle.onValueChanged.AddListener(OnVibrationChanged);
             if (createAccountButton != null) createAccountButton.onClick.AddListener(OnCreateAccountClicked);
             if (signInButton != null) signInButton.onClick.AddListener(OnSignInClicked);
         }
@@ -43,6 +47,7 @@ namespace Game.ScreenNavigation
         {
             if (backButton != null) backButton.onClick.RemoveListener(OnBackClicked);
             if (soundToggle != null) soundToggle.onValueChanged.RemoveListener(OnSoundChanged);
+            if (vibrationToggle != null) vibrationToggle.onValueChanged.RemoveListener(OnVibrationChanged);
             if (createAccountButton != null) createAccountButton.onClick.RemoveListener(OnCreateAccountClicked);
             if (signInButton != null) signInButton.onClick.RemoveListener(OnSignInClicked);
         }
@@ -56,6 +61,11 @@ namespace Game.ScreenNavigation
         public void ShowSoundEnabled(bool enabled)
         {
             if (soundToggle != null) soundToggle.SetIsOnWithoutNotify(enabled);
+        }
+
+        public void ShowVibrationOn(bool on)
+        {
+            if (vibrationToggle != null) vibrationToggle.SetIsOnWithoutNotify(on);
         }
 
         /// <summary>Shows the player's ID, or "offline" when the player is not signed in.</summary>
@@ -84,5 +94,6 @@ namespace Game.ScreenNavigation
         private void OnSignInClicked() => SignInPressed?.Invoke(Username, Password);
         private void OnBackClicked() => BackPressed?.Invoke();
         private void OnSoundChanged(bool enabled) => SoundChanged?.Invoke(enabled);
+        private void OnVibrationChanged(bool on) => VibrationChanged?.Invoke(on);
     }
 }

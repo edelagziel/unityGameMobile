@@ -9,6 +9,7 @@ The team created the artwork in [Assets/imges](Assets/imges) using AI image tool
 | `bg.jpg`, `bg_battle.jpg`, `vignette_edges.png` | Home background, battle background and battle vignette | Alan Zirkiev. Gemini for generation, MediBang Paint for corrections, Photoroom for background removal and iLoveIMG for resizing. |
 | `btn_battle`, `btn_settings`, `btn_back`, `btn_bag`, `btn_book`, `btn_chest`, `btn_sword`, `btn_tree` (PNG) | Action buttons and navigation icons referenced by the Home scene | Alan Zirkiev, using the same art workflow. |
 | `coin_icon`, `btn_win`, `btn_lose`, `btn_BackToMenu` (PNG), `app_icon` (JPG) | Milestone 4: coin icon next to Cash in the HUD, Win and Lose buttons, Back to menu on the battle result, application icon | Alan Zirkiev, using the same art workflow. |
+| `icon_notification` (PNG) | Milestone 8: the small icon of the return reminder, a white sword on a transparent background | Drawn with code by Claude for this project. |
 | `HomeScreen`, `GameModeScreen`, `Settings`, `shop`, `collectionScreen`, `craftingScreen` (PNG) | Concept screens and style references | Eden Lagziel, using ChatGPT image generation. |
 
 ## Font and library
@@ -22,3 +23,7 @@ The team created the artwork in [Assets/imges](Assets/imges) using AI image tool
 - Unity Cloud Save stores each player's progress.
 - Unity Remote Config delivers the battle rewards and base upgrade price at startup.
 - Unity Analytics 6.3.0 records session and progression events for Milestone 7.
+
+## Unity packages
+
+- Mobile Notifications 2.5.0 schedules the return reminder on the phone (Milestone 8).

@@ -2,6 +2,8 @@
 <manifest
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <!-- Haptics (AndroidHaptics.cs calls Vibrator through JNI, so Unity cannot see that we need it). -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- No Android Auto Backup: a reinstall must start a new player (Lesson 6, slide 14).
          Progress comes back only through the account and Cloud Save, never from an old device backup. -->
     <application android:allowBackup="false" tools:replace="android:allowBackup">
