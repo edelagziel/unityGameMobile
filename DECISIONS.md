@@ -10,7 +10,7 @@ Chose, the permission: Never at launch. After a won battle the result panel asks
 
 Chose, the reminder:
 
-- **When:** 24 hours after the player leaves the game, so at the hour they played yesterday. Only between 09:00 and 22:00; a night time moves to 09:00.
+- **When:** In release builds, schedule one reminder for the same local time the next day. From 22:00 until 09:00, defer it to the next 09:00. Android Development Builds use a 10-second delay for testing.
 - **What text:** "150 Cash is waiting" / "Win your next battle to earn it." The number is the player's real win reward from `IConfigService`, so it is also true for the 200-Cash group of the Win Reward Experiment.
 - **How often:** One. Leaving replaces the old reminder, coming back cancels it, and an ignored reminder is not repeated.
 
@@ -22,7 +22,15 @@ Code: [ReminderRule.cs](Assets/Scripts/Services/Notifications/ReminderRule.cs) (
 
 AI: Claude read the Lesson 8 slides and our code, proposed this rule and wrote the code and the tests.
 
-Who: Alan (implementation); Eden (pending confirmation)
+Who: Alan (implementation) and Eden (reminder rule confirmed on 2026-12-30).
+
+2026-12-24 — Target 60 FPS on mobile
+
+We raised the target from 30 to 60 FPS to make motion smoother and show feedback sooner after a tap. This halves the frame budget to about 16.7 ms and can increase battery use and heat. The Editor keeps its own pacing.
+
+2026-12-24 — Remove the Skill Tree
+
+We removed the tree so we can design the new Upgrade system without having to fit upgrades into the old map and prerequisite rules. The Upgrades tab stays empty for now. Existing saves still load, and we kept the shared upgrade price curve.
 
 2026-12-16 — Milestone 7: Win Reward Experiment
 
@@ -44,7 +52,7 @@ A whole-snapshot choice keeps Cash and purchases together and works offline. For
 
 Uploads follow the same ownership rule. Before every push, `CloudSaveService` checks the snapshot's `playerId`: a device save of another player is never pushed into the signed-in player's slot, even when the cloud load fails right after an account sign-in, and new saves keep that other owner. A save made offline before any sign-in has no owner yet; it becomes the signed-in player's on its first push. If the account has no cloud snapshot, the device copy can seed it.
 
-2026-12-02 — Milestone 5: target 30 FPS on mobile
+2026-12-02 — Milestone 5: target 30 FPS on mobile (superseded on 2026-12-24)
 
 Chose: Target 30 FPS on mobile. This gives the game a performance budget of approximately 33.33 ms per frame.
 
