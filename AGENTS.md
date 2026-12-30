@@ -26,6 +26,7 @@ Battle Forge is a hybrid-casual card battler for Android, portrait, one thumb. B
   3. `ISaveService` → `CloudSaveService`: device-first generic `Save<T>` / `Load<T>` with cloud synchronization. Its `PlayerPrefsSaveService` adapter is the only class that touches PlayerPrefs.
   4. `IConfigService` → `ScriptableObjectConfigService` validates local defaults from Bootstrap's root asset, then `UgsRemoteConfigService` fetches `win`, `lose`, `baseCost`. A successfully applied remote response emits `config_assigned` with actual assignment metadata. Gameplay reads typed domains such as `config.Economy` (`IEconomyConfig`).
   5. `IWalletService` → `WalletService`: the player's Cash (`Add`, `TrySpend`, `CashChanged`), loaded from and saved through `ISaveService`.
+  6. `IAdsService` → `AdMobAdsService` on Android, `DummyAdsService` in the Editor: rewarded ads. Nothing waits for it. `AdMobAdsService` is the only file with `using GoogleMobileAds`.
   The Skill Tree system was removed. A replacement Upgrade system is designed separately; until then the Upgrades tab is an empty placeholder.
   Every service that has something to load or start implements `IInitializableService`.
 - **How scenes get services**: a scope's parent is the Bootstrap scope, so its controllers receive services by constructor injection. `HomeLifetimeScope` gets that parent from `SceneLifetimeScope` (code); `ScreenNavigationLifetimeScope` from its Parent field in the Inspector (`BootstrapLifetimeScope`), so the navigation code doesn't depend on Game.
@@ -65,6 +66,7 @@ Paths below are relative to `Assets/Scripts`.
 - A new service: interface + class in `Services`, implement `IInitializableService`, add one `Register` line in `BootstrapLifetimeScope` in init order (after the services it uses).
 - Services must never reference Game. If a service needs game data, pass it in.
 - Screens never call `AndroidJavaObject`, `Handheld.Vibrate` or `AndroidNotificationCenter`: use `IHapticsService` and `INotificationService`.
+- Only Google's test ad IDs, never a real AdMob ID. An ad pays only in its reward callback. For a new "watch an ad" button use `RewardedAdButton` with `RewardedOffer`.
 - Timers in a battle add up `Time.deltaTime`, never the wall clock, so they stop in the background and on the pause screen.
 - A new package or SDK can add Android permissions. After an Android build, compare the merged manifest with [PERMISSIONS.md](PERMISSIONS.md).
 - No economy number in a script: add a field to `EconomyConfig` (or reuse `PriceCurve`), set it in the asset, read it through `IConfigService`.

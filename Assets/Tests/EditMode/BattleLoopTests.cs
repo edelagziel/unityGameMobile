@@ -53,6 +53,7 @@ namespace Game.ScreenNavigation.Tests
             Assign(level, "resultPanel", resultPanel);
             Assign(level, "reminderQuestion", Create<ReminderQuestion>(resultPanel.transform, "Reminder question"));
             Assign(level, "pausePanel", Create<PausePanel>(level.transform, "Pause"));
+            Assign(level, "winAdButton", Create<RewardedAdButton>(level.transform, "Win ad"));
             Assign(resultPanel, "titleLabel", titleLabel);
             Assign(resultPanel, "rewardLabel", rewardLabel);
             Assign(resultPanel, "backToMenuButton", backToMenuButton);

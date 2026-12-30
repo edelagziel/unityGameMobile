@@ -1,5 +1,6 @@
 using System;
 using Game.Services;
+using Game.Services.Ads;
 using Game.Services.Notifications;
 using Game.Services.Save;
 using UnityEngine;
@@ -17,15 +18,17 @@ namespace Game.Bootstrap
     {
         private ISaveService save;
         private INotificationService notifications;
+        private IAdsService ads;
 
         public event Action Returned;
 
         // A MonoBehaviour has no constructor of its own, so VContainer calls this method instead.
         [Inject]
-        public void Construct(ISaveService save, INotificationService notifications)
+        public void Construct(ISaveService save, INotificationService notifications, IAdsService ads)
         {
             this.save = save;
             this.notifications = notifications;
+            this.ads = ads;
         }
 
         // Focus lost: the notification shade, a dialog, or the start of leaving. Saving is cheap, so save.
@@ -39,7 +42,8 @@ namespace Game.Bootstrap
             if (paused)
             {
                 save.SaveNow();                   // the last message Android promises us
-                notifications.ScheduleReminder(); // one reminder, for tomorrow
+                // A full-screen ad pauses the game too, but the player did not leave.
+                if (!ads.IsShowing) notifications.ScheduleReminder(); // one reminder, for tomorrow
             }
             else
             {

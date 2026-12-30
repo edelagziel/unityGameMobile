@@ -2,6 +2,26 @@ Battle Forge — Decisions Log
 
 Record real design and technical decisions, with the newest entries first.
 
+2026-12-30 — Milestone 9: the rewarded ad sits on the Victory screen
+
+Options: On the Victory screen, "watch an ad and get the win reward again" / after every battle, also after a loss / a permanent "free Cash" button on Home or in the Shop.
+
+Chose: The Victory screen. After a win the player sees "Watch ad: +150" between the reward and Back to menu. The ad pays the win reward once more, one ad per win. The number comes from `IConfigService`, so players with the 200-Cash reward get 200.
+
+Why: The player just won and sees exactly what the ad gives, and can ignore it and go back to the menu. A loss pays much less (30 Cash, or 45 from Remote Config), so doubling it is not worth watching an ad. A permanent button has no natural moment, needs a daily limit, and the Shop is still empty. We do not show ads the player did not ask for, and there is no offer at launch. "Continue after a loss" does not fit yet, because the battle is still the Win and Lose buttons.
+
+Rules: The button is off until an ad is ready. The Cash comes only in the ad's reward callback, never on the tap or when the ad closes. Closing early pays nothing. The next ad loads after the last one closes.
+
+Trade-off: A player who watches every ad earns twice as much Cash, so the upgrade prices must take that into account. It also adds Cash on top of the Win Reward Experiment, so `cash_earned` reports it with its own source, `rewarded_ad`.
+
+Later: The rules are in one reusable class, `RewardedOffer`, so a second place needs only a button and one call.
+
+Code: [WinAdController.cs](Assets/Scripts/ScreenNavigation/Screens/Level/WinAdController.cs) (where and how much), [RewardedOffer.cs](Assets/Scripts/ScreenNavigation/RewardedAds/RewardedOffer.cs) (the rules).
+
+AI: Claude read the Lesson 9 slides and Google's docs, listed the options, and wrote the code and the tests. Alan chose the place and asked to keep it reusable.
+
+Who: Alan (chose the place, implementation); Eden (pending confirmation)
+
 2026-12-27 — Milestone 8: when we ask for notifications, and our reminder rule
 
 Options: Ask at launch / after a won battle, behind our own question / only from Settings. Remind every few hours / once, 24 hours after leaving / on days 1, 3 and 7.

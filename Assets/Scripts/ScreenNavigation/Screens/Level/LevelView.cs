@@ -17,6 +17,8 @@ namespace Game.ScreenNavigation
         [SerializeField] private BattleResultPanel resultPanel;
         [Tooltip("\"Want a reminder?\", inside the Result panel. Hidden until a won battle.")]
         [SerializeField] private ReminderQuestion reminderQuestion;
+        [Tooltip("\"Watch ad: +N\", inside the Result panel. Hidden until a won battle.")]
+        [SerializeField] private RewardedAdButton winAdButton;
 
         [Header("Back from another app")]
         [SerializeField] private PausePanel pausePanel;
@@ -46,14 +48,15 @@ namespace Game.ScreenNavigation
             remove { if (pausePanel != null) pausePanel.ResumePressed -= value; }
         }
 
+        public RewardedAdButton WinAdButton => winAdButton;
         public bool IsResultShown => resultPanel != null && resultPanel.IsShown;
         public bool IsReminderQuestionShown => reminderQuestion != null && reminderQuestion.IsShown;
         public bool IsPauseShown => pausePanel != null && pausePanel.IsShown;
 
         private void Awake()
         {
-            if (reminderQuestion == null || pausePanel == null)
-                Debug.LogError("LevelView needs the Reminder question and the Pause panel.", this);
+            if (reminderQuestion == null || pausePanel == null || winAdButton == null)
+                Debug.LogError("LevelView needs the Reminder question, the Pause panel and the Win ad button.", this);
             if (backButton == null || winButton == null || loseButton == null || resultPanel == null)
             {
                 Debug.LogError("LevelView needs the Back, Win and Lose buttons and the Result panel.", this);

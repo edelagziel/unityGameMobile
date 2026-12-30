@@ -1,4 +1,5 @@
 using Game.Services;
+using Game.Services.Ads;
 using Game.Services.Analytics;
 using Game.Services.Backend;
 using Game.Services.Config;
@@ -94,6 +95,16 @@ namespace Game.Bootstrap
                 .AsSelf().AsImplementedInterfaces();
             builder.Register<UgsRemoteConfigService>(Lifetime.Singleton).As<IInitializableService>();
             builder.Register<WalletService>(Lifetime.Singleton).AsImplementedInterfaces();          // Wallet: loads Cash from Save
+
+            // Ads go last: nothing waits for them. MonoBehaviours, because they need Update and Invoke.
+#if UNITY_ANDROID && !UNITY_EDITOR
+            builder.RegisterComponentOnNewGameObject<AdMobAdsService>(Lifetime.Singleton, nameof(AdMobAdsService))
+#else
+            // The Editor has no Google SDK: a pretend ad that always pays.
+            builder.RegisterComponentOnNewGameObject<DummyAdsService>(Lifetime.Singleton, nameof(DummyAdsService))
+#endif
+                .UnderTransform(transform)
+                .AsImplementedInterfaces();
 
             // Listens to Android's pause and focus messages. A child of this object, so it lives in every scene.
             // The callback creates it as soon as the container is ready, before any screen asks for it.

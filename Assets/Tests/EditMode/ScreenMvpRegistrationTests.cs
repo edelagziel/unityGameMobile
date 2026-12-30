@@ -77,6 +77,7 @@ namespace Game.ScreenNavigation.Tests
                 builder.RegisterInstance<Game.Services.Settings.ISettingsService>(new FakeSettings());
                 builder.RegisterInstance<Game.Services.Haptics.IHapticsService>(new RecordingHaptics());
                 builder.RegisterInstance<Game.Services.Notifications.INotificationService>(new FakeNotifications());
+                builder.RegisterInstance<Game.Services.Ads.IAdsService>(new FakeAds());
             }))
             {
                 scope.Build();
@@ -91,7 +92,7 @@ namespace Game.ScreenNavigation.Tests
                 typeof(UpgradesModel), typeof(UpgradesController),
                 typeof(RecipesModel), typeof(RecipesController),
                 typeof(LevelModel), typeof(LevelController),
-                typeof(PauseController), typeof(ReminderController),
+                typeof(PauseController), typeof(ReminderController), typeof(WinAdController),
                 typeof(BattleRewardGranter)
             };
             foreach (Type type in requiredTypes)
