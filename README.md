@@ -26,7 +26,7 @@ Battle Forge is a portrait Android card battler for one-thumb play. The design c
 
 A rewarded ad from Google AdMob: after a win, the player can watch an ad and get the win reward again. Test ads only.
 
-**Video:** TODO link (win → Watch ad → Google's test ad → the Cash is there)
+**Video:** [win → Watch ad → Google's test ad → the Cash is there](https://drive.google.com/file/d/1IjdV_tUTyMIuuTEbgm9LYYgwJFjSF2dZ/view?usp=sharing)
 
 | Part | Where |
 | --- | --- |
