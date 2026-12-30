@@ -1,5 +1,10 @@
 using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using Game.Services.Config;
+using Game.Services.Haptics;
+using Game.Services.Notifications;
+using Game.Services.Settings;
 using Game.Services.Wallet;
 using Object = UnityEngine.Object;
 
@@ -10,6 +15,44 @@ namespace Game.ScreenNavigation.Tests
     {
         public int Count { get; private set; }
         public void Restart() => Count++;
+    }
+
+    /// <summary>Plays the role of Android: the test decides when the player comes back.</summary>
+    internal sealed class FakeAppLifecycle : Game.Services.IAppLifecycle
+    {
+        public event Action Returned;
+        public void ComeBack() => Returned?.Invoke();
+    }
+
+    /// <summary>Records the moments instead of vibrating.</summary>
+    internal sealed class RecordingHaptics : IHapticsService
+    {
+        public readonly List<Haptic> Played = new();
+        public void Play(Haptic haptic) => Played.Add(haptic);
+    }
+
+    /// <summary>Settings in memory, with the same defaults as SettingsService.</summary>
+    internal sealed class FakeSettings : ISettingsService
+    {
+        public bool VibrationOn { get; set; } = true;
+        public bool RemindersOn { get; set; }
+        public DateTime AskReminderAfter { get; set; }
+    }
+
+    /// <summary>Counts Android's permission dialogs. <see cref="PlayerAllows"/> is the player's answer.</summary>
+    internal sealed class FakeNotifications : INotificationService
+    {
+        public bool PlayerAllows = true;
+        public int DialogCount { get; private set; }
+
+        public Task<bool> AskPermissionAsync()
+        {
+            DialogCount++;
+            return Task.FromResult(PlayerAllows);
+        }
+
+        public void ScheduleReminder() { }
+        public void CancelAll() { }
     }
 
     /// <summary>Records where a controller asked to navigate, instead of showing screens.</summary>

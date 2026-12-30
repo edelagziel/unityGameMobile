@@ -15,6 +15,11 @@ Battle Forge is a hybrid-casual card battler for Android, portrait, one thumb. B
 ## Architecture
 - **Scenes** (Scene List order): `Bootstrap` (0) → `Home` (1). There is no separate Level scene: every screen, including the battle (`LevelView`), lives in Home.
 - **Bootstrap** runs once per launch. The `BootstrapLifetimeScope` GameObject persists across scene loads and registers every service. `BootstrapFlow` calls `InitializeAsync` on each one in registration order, then loads Home. In the editor, `Assets/Editor/PlayFromBootstrap.cs` makes every Play start in Bootstrap.
+- **AppLifecycle** (`Assets/Scripts/Bootstrap`), a component under the Bootstrap object, handles leaving and coming back (`OnApplicationFocus`, `OnApplicationPause`). Leaving: `ISaveService.SaveNow()` and one reminder. Coming back: cancel the reminder and raise `IAppLifecycle.Returned`. Never rely on `OnApplicationQuit` to save: Android does not call it when it kills the game.
+- **Phone services**, started first because they need no network. In the Editor `LogHaptics` and `LogNotificationService` write to the Console instead:
+  - `ISettingsService` → `SettingsService`: Vibration, Reminders and when we may ask again. Saved in PlayerPrefs on this phone only, never in the cloud save.
+  - `IHapticsService` → `AndroidHaptics`: calls `Vibrator` and `VibrationEffect` through JNI (Java Native Interface). Needs the `VIBRATE` line in `Assets/Plugins/Android/AndroidManifest.xml`.
+  - `INotificationService` → `AndroidNotificationService`: the only class that calls `AndroidNotificationCenter`. When and what text: `ReminderRule`.
 - **Services** (`Assets/Scripts/Services`), started in this order:
   1. `UgsService`: initializes UGS in `development` and signs in anonymously, with offline fallback.
   2. `IAnalyticsService` → `UgsAnalyticsService`: initializes through `UgsAnalyticsClient` after UGS. Only Editor/Development Builds in `development` auto-grant Analytics consent. Analytics failures never block gameplay. Exact schemas and recording locations: [EVENTS.md](EVENTS.md).
@@ -22,12 +27,13 @@ Battle Forge is a hybrid-casual card battler for Android, portrait, one thumb. B
   4. `IConfigService` → `ScriptableObjectConfigService` validates local defaults from Bootstrap's root asset, then `UgsRemoteConfigService` fetches `win`, `lose`, `baseCost`. A successfully applied remote response emits `config_assigned` with actual assignment metadata. Gameplay reads typed domains such as `config.Economy` (`IEconomyConfig`).
   5. `IWalletService` → `WalletService`: the player's Cash (`Add`, `TrySpend`, `CashChanged`), loaded from and saved through `ISaveService`.
   The Skill Tree system was removed. A replacement Upgrade system is designed separately; until then the Upgrades tab is an empty placeholder.
-  Every service implements `IInitializableService`.
+  Every service that has something to load or start implements `IInitializableService`.
 - **How scenes get services**: a scope's parent is the Bootstrap scope, so its controllers receive services by constructor injection. `HomeLifetimeScope` gets that parent from `SceneLifetimeScope` (code); `ScreenNavigationLifetimeScope` from its Parent field in the Inspector (`BootstrapLifetimeScope`), so the navigation code doesn't depend on Game.
 - **Economy numbers** live in `EconomyConfig`. `BattleRewardGranter` selects the configured payout. The shared Upgrade price curve stays in `EconomyConfig` for the future Upgrade system. The wallet saves Cash and purchase quantities together; saves from the Skill Tree era still load.
 - **Home** has two scopes:
   - `ScreenNavigationLifetimeScope`: all screens. `IScreenNavigator` shows one screen at a time. The five tabs (Shop, Inventory, Battle/MainMenu, Upgrades, Recipes) are `TabbedScreenView`s and switch with `ResetTo`; Settings and Level open with `Push` and close with `Pop`.
   - `HomeLifetimeScope` owns Home-specific dependencies. It registers the HUD's `CashView` and `CashController`, which receives `IWalletService` from Bootstrap.
+  - Level also has two small controllers: `PauseController` (back from another app during a battle → `Time.timeScale = 0` and the pause panel) and `ReminderController` (after a win → our question → Android's permission dialog).
   - Keep Screen Navigation independent of the Home container. Its existing scope owns `LevelModel`, `LevelController`, and `BattleRewardGranter`. Introduce a `BattleLifetimeScope` only when a dependency needs to be created and disposed for each battle.
 - **End of a battle**: `LevelView.Finished(BattleOutcome)` (the stand-in Win/Lose buttons for now) → `LevelController` → `BattleRewardGranter` (the only place a battle pays Cash: reward from `IConfigService`, into `IWalletService`) → `BattleResultPanel`, a half-transparent panel inside LevelView over the dimmed battle → Back to menu (`ResetTo<MainMenuView>`). A battle pays once.
 - **Screens are MVC**: `XView` (MonoBehaviour: UI references and events only), `XController` (plain C#, `IStartable` + `IDisposable`, the logic), `XModel` (screen state).
@@ -58,6 +64,9 @@ Paths below are relative to `Assets/Scripts`.
 - Screens and gameplay code get services through their interfaces by constructor injection. Never call PlayerPrefs outside `PlayerPrefsSaveService`, and never add a static service locator.
 - A new service: interface + class in `Services`, implement `IInitializableService`, add one `Register` line in `BootstrapLifetimeScope` in init order (after the services it uses).
 - Services must never reference Game. If a service needs game data, pass it in.
+- Screens never call `AndroidJavaObject`, `Handheld.Vibrate` or `AndroidNotificationCenter`: use `IHapticsService` and `INotificationService`.
+- Timers in a battle add up `Time.deltaTime`, never the wall clock, so they stop in the background and on the pause screen.
+- A new package or SDK can add Android permissions. After an Android build, compare the merged manifest with [PERMISSIONS.md](PERMISSIONS.md).
 - No economy number in a script: add a field to `EconomyConfig` (or reuse `PriceCurve`), set it in the asset, read it through `IConfigService`.
 - A new screen: `XView`, `XController`, `XModel` in its screen folder (for example, `ScreenNavigation/Screens/Shop`), registered in `ScreenNavigationLifetimeScope` and added to its Screens list.
 - Don't change Player Settings, the package name, API levels or the Scene List unless asked.

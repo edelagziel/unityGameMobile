@@ -1,6 +1,8 @@
 using System;
 using Game.Services;
 using Game.Services.Backend;
+using Game.Services.Haptics;
+using Game.Services.Settings;
 using VContainer.Unity;
 
 namespace Game.ScreenNavigation
@@ -12,16 +14,20 @@ namespace Game.ScreenNavigation
         private readonly SettingsModel model;
         private readonly UgsService ugs;
         private readonly IGameRestart restart;
+        private readonly ISettingsService settings;
+        private readonly IHapticsService haptics;
         private bool started;
 
         public SettingsController(SettingsView view, IScreenNavigator navigator, SettingsModel model,
-            UgsService ugs, IGameRestart restart)
+            UgsService ugs, IGameRestart restart, ISettingsService settings, IHapticsService haptics)
         {
             this.view = view ?? throw new ArgumentNullException(nameof(view));
             this.navigator = navigator ?? throw new ArgumentNullException(nameof(navigator));
             this.model = model ?? throw new ArgumentNullException(nameof(model));
             this.ugs = ugs ?? throw new ArgumentNullException(nameof(ugs));
             this.restart = restart ?? throw new ArgumentNullException(nameof(restart));
+            this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            this.haptics = haptics ?? throw new ArgumentNullException(nameof(haptics));
         }
 
         public void Start()
@@ -29,9 +35,11 @@ namespace Game.ScreenNavigation
             if (started) return;
             started = true;
             view.ShowSoundEnabled(model.SoundEnabled);
+            view.ShowVibrationOn(settings.VibrationOn);
             view.ShowPlayerId(ugs.PlayerId);
             view.BackPressed += OnBackPressed;
             view.SoundChanged += OnSoundChanged;
+            view.VibrationChanged += OnVibrationChanged;
             view.Shown += OnShown;
             view.CreateAccountPressed += OnCreateAccount;
             view.SignInPressed += OnSignIn;
@@ -43,6 +51,7 @@ namespace Game.ScreenNavigation
             started = false;
             view.BackPressed -= OnBackPressed;
             view.SoundChanged -= OnSoundChanged;
+            view.VibrationChanged -= OnVibrationChanged;
             view.Shown -= OnShown;
             view.CreateAccountPressed -= OnCreateAccount;
             view.SignInPressed -= OnSignIn;
@@ -50,6 +59,12 @@ namespace Game.ScreenNavigation
 
         private void OnBackPressed() => navigator.Pop();
         private void OnSoundChanged(bool enabled) => model.SetSoundEnabled(enabled);
+
+        private void OnVibrationChanged(bool on)
+        {
+            settings.VibrationOn = on;
+            haptics.Play(Haptic.Tap); // turned on: feel it at once. Turned off: nothing happens.
+        }
 
         // The ID can change after Home opened: the game started offline and signed in later,
         // or the player signed in to an account. So read it again every time the screen opens.

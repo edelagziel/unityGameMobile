@@ -2,6 +2,36 @@ Battle Forge — Decisions Log
 
 Record real design and technical decisions, with the newest entries first.
 
+2026-12-27 — Milestone 8: when we ask for notifications, and our reminder rule
+
+Options: Ask at launch / after a won battle, behind our own question / only from Settings. Remind every few hours / once, 24 hours after leaving / on days 1, 3 and 7.
+
+Chose, the permission: Never at launch. After a won battle the result panel asks "Want a reminder for your next battle?". Only **Yes** opens Android's permission dialog. After **Not now** we ask again at the first win at least 3 days later. After **Don't allow** in Android's dialog we do not ask again.
+
+Chose, the reminder:
+
+- **When:** In release builds, schedule one reminder for the same local time the next day. From 22:00 until 09:00, defer it to the next 09:00. Android Development Builds use a 10-second delay for testing.
+- **What text:** "150 Cash is waiting" / "Win your next battle to earn it." The number is the player's real win reward from `IConfigService`, so it is also true for the 200-Cash group of the Win Reward Experiment.
+- **How often:** One. Leaving replaces the old reminder, coming back cancels it, and an ignored reminder is not repeated.
+
+Why: At launch the player does not know the game yet, and Android shows its dialog only twice, so asking there wastes a chance. After a win the player knows what they would come back for. One true, specific reminder helps the player; several, or one at night, make them mute the game or uninstall it. We did not build the day 1 / 3 / 7 ladder: without a daily reward we would have nothing new to say on day 3. "Around the same time tomorrow" does not need an exact alarm, so we do not ask for that permission.
+
+Trade-off: A player who tapped "Don't allow" by mistake has no switch inside the game yet. A Reminders toggle in Settings is the next step.
+
+Code: [ReminderRule.cs](Assets/Scripts/Services/Notifications/ReminderRule.cs) (when and what text), [ReminderController.cs](Assets/Scripts/ScreenNavigation/Screens/Level/ReminderController.cs) (when we ask).
+
+AI: Claude read the Lesson 8 slides and our code, proposed this rule and wrote the code and the tests.
+
+Who: Alan (implementation) and Eden (reminder rule confirmed on 2026-12-30).
+
+2026-12-24 — Target 60 FPS on mobile
+
+We raised the target from 30 to 60 FPS to make motion smoother and show feedback sooner after a tap. This halves the frame budget to about 16.7 ms and can increase battery use and heat. The Editor keeps its own pacing.
+
+2026-12-24 — Remove the Skill Tree
+
+We removed the tree so we can design the new Upgrade system without having to fit upgrades into the old map and prerequisite rules. The Upgrades tab stays empty for now. Existing saves still load, and we kept the shared upgrade price curve.
+
 2026-12-16 — Milestone 7: Win Reward Experiment
 
 Chose: Constructor-injected IAnalyticsService / UgsAnalyticsService, initialized through Bootstrap after UGS with development-only automatic consent. VContainer supplies the wrapper to consumers; screens never record through the SDK. See [EVENTS.md](EVENTS.md) for schemas and recording locations.
@@ -22,7 +52,7 @@ A whole-snapshot choice keeps Cash and purchases together and works offline. For
 
 Uploads follow the same ownership rule. Before every push, `CloudSaveService` checks the snapshot's `playerId`: a device save of another player is never pushed into the signed-in player's slot, even when the cloud load fails right after an account sign-in, and new saves keep that other owner. A save made offline before any sign-in has no owner yet; it becomes the signed-in player's on its first push. If the account has no cloud snapshot, the device copy can seed it.
 
-2026-12-02 — Milestone 5: target 30 FPS on mobile
+2026-12-02 — Milestone 5: target 30 FPS on mobile (superseded on 2026-12-24)
 
 Chose: Target 30 FPS on mobile. This gives the game a performance budget of approximately 33.33 ms per frame.
 

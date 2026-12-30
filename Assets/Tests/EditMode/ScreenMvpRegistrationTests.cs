@@ -73,6 +73,10 @@ namespace Game.ScreenNavigation.Tests
                 builder.RegisterInstance(new UgsService()); // not initialized: PlayerId is null, like offline
                 builder.RegisterInstance<Game.Services.IGameRestart>(new RecordingRestart());
                 builder.RegisterInstance<IConfigService>(config);
+                builder.RegisterInstance<Game.Services.IAppLifecycle>(new FakeAppLifecycle());
+                builder.RegisterInstance<Game.Services.Settings.ISettingsService>(new FakeSettings());
+                builder.RegisterInstance<Game.Services.Haptics.IHapticsService>(new RecordingHaptics());
+                builder.RegisterInstance<Game.Services.Notifications.INotificationService>(new FakeNotifications());
             }))
             {
                 scope.Build();
@@ -87,6 +91,7 @@ namespace Game.ScreenNavigation.Tests
                 typeof(UpgradesModel), typeof(UpgradesController),
                 typeof(RecipesModel), typeof(RecipesController),
                 typeof(LevelModel), typeof(LevelController),
+                typeof(PauseController), typeof(ReminderController),
                 typeof(BattleRewardGranter)
             };
             foreach (Type type in requiredTypes)

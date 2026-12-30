@@ -19,5 +19,11 @@ namespace Game.Services.Save
         void Save<T>(string key, T value);
 
         void Delete(string key);
+
+        /// <summary>
+        /// Writes everything to the phone's storage now. Called when the player leaves the game,
+        /// because Android may kill it right after. No network call here.
+        /// </summary>
+        void SaveNow();
     }
 }

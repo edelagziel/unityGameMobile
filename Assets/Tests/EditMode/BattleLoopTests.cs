@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using Game.Services.Analytics;
 using Game.Services.Config;
+using Game.Services.Haptics;
 using NUnit.Framework;
 using TMPro;
 using UnityEditor;
@@ -28,6 +29,7 @@ namespace Game.ScreenNavigation.Tests
         private RecordingNavigator navigator;
         private FakeWallet wallet;
         private FakeConfig config;
+        private RecordingHaptics haptics;
 
         [SetUp]
         public void SetUp()
@@ -49,6 +51,8 @@ namespace Game.ScreenNavigation.Tests
             Assign(level, "winButton", winButton);
             Assign(level, "loseButton", loseButton);
             Assign(level, "resultPanel", resultPanel);
+            Assign(level, "reminderQuestion", Create<ReminderQuestion>(resultPanel.transform, "Reminder question"));
+            Assign(level, "pausePanel", Create<PausePanel>(level.transform, "Pause"));
             Assign(resultPanel, "titleLabel", titleLabel);
             Assign(resultPanel, "rewardLabel", rewardLabel);
             Assign(resultPanel, "backToMenuButton", backToMenuButton);
@@ -62,6 +66,7 @@ namespace Game.ScreenNavigation.Tests
             navigator = new RecordingNavigator();
             wallet = new FakeWallet();
             config = new FakeConfig(win: 150, lose: 30);
+            haptics = new RecordingHaptics();
         }
 
         [TearDown]
@@ -145,6 +150,19 @@ namespace Game.ScreenNavigation.Tests
             controller.Dispose();
         }
 
+        [TestCase(BattleOutcome.Win, Haptic.Win)]
+        [TestCase(BattleOutcome.Lose, Haptic.Tap)]
+        public void TheStartAndTheEndOfABattleAreFeltOnce(BattleOutcome outcome, Haptic end)
+        {
+            var controller = StartLevel();
+
+            (outcome == BattleOutcome.Win ? winButton : loseButton).onClick.Invoke();
+            winButton.onClick.Invoke(); // the battle is over, so this does nothing
+
+            CollectionAssert.AreEqual(new[] { Haptic.BattleStart, end }, haptics.Played);
+            controller.Dispose();
+        }
+
         [Test]
         public void ReentrantFinishCannotGrantOrRecordTwice()
         {
@@ -184,7 +202,7 @@ namespace Game.ScreenNavigation.Tests
 
         private LevelController StartLevel()
         {
-            var controller = new LevelController(level, new LevelModel(), navigator, new BattleRewardGranter(config, wallet, analytics), analytics);
+            var controller = new LevelController(level, new LevelModel(), navigator, new BattleRewardGranter(config, wallet, analytics), analytics, haptics);
             controller.Start();
             return controller;
         }

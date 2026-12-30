@@ -170,6 +170,20 @@ namespace Game.Services.Tests
         }
 
         [Test]
+        public void SaveNow_WritesTheDeviceCopyWithoutANetworkCall()
+        {
+            cloud.Online = false;
+            Start();
+            save.Save("coins", 350);
+
+            save.SaveNow(); // the player leaves the game
+
+            Assert.AreEqual(1, device.Flushes);
+            Assert.AreEqual(0, cloud.Pushes);
+            Assert.AreEqual(350, save.Load("coins", 0));
+        }
+
+        [Test]
         public void DiskFailure_ThrowsAndKeepsTheOldValue()
         {
             Start();
@@ -208,6 +222,8 @@ namespace Game.Services.Tests
             [Serializable] private sealed class Box<T> { public T value; }
             private readonly Dictionary<string, string> values = new();
             public bool Fail;
+            public int Flushes;
+            public void SaveNow() => Flushes++;
             public bool HasKey(string key) => values.ContainsKey(key);
             public void Delete(string key) => values.Remove(key);
             public T Load<T>(string key, T fallback = default) =>
