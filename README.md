@@ -17,10 +17,28 @@ Battle Forge is a portrait Android card battler for one-thumb play. The design c
 ![Scenes, services and init order](docs/architecture.webp)
 
 - **Bootstrap** (scene 0, no UI) starts the services in order, keeps them alive with DontDestroyOnLoad, then opens **Home** (scene 1).
-- **Services** initialize in order. `ISaveService` is `CloudSaveService` (Milestone 6): values are saved as JSON on the device first, then pushed to Unity Cloud Save. `IConfigService` reads local defaults from the root asset assigned to Bootstrap. `IWalletService` loads the player's Cash through the save service. The skill service initializes after the wallet and uses it to record purchases. Screens receive services by constructor injection.
+- **Services** initialize in order. `ISaveService` is `CloudSaveService` (Milestone 6): values are saved as JSON on the device first, then pushed to Unity Cloud Save. `IConfigService` reads local defaults from the root asset assigned to Bootstrap. `IWalletService` loads the player's Cash through the save service. `IAdsService` starts last, and nothing waits for it. Screens receive services by constructor injection.
 - **Home** holds every screen, including the battle: tabs switch with the screen navigator, Settings and Level open on top and close with Back.
 - **Home scopes.** Home has two children of the persistent Bootstrap scope. `HomeLifetimeScope` wires the Cash HUD to the wallet. `ScreenNavigationLifetimeScope` owns screen navigation, the Level screen and its battle reward flow.
 - **Runtime assemblies.** `Game` contains Bootstrap and the Cash HUD. `Game.ScreenNavigation` contains the navigator and screens. Both depend on `Services`, which has no dependency on either assembly. [Folder and assembly conventions](AGENTS.md#folder-ownership)
+
+## Milestone 9
+
+A rewarded ad from Google AdMob: after a win, the player can watch an ad and get the win reward again. Test ads only.
+
+**Video:** [win → Watch ad → Google's test ad → the Cash is there](https://drive.google.com/file/d/1IjdV_tUTyMIuuTEbgm9LYYgwJFjSF2dZ/view?usp=sharing)
+
+| Part | Where |
+| --- | --- |
+| The interface that screens use | [IAdsService](Assets/Scripts/Services/Ads/Interfaces/IAdsService.cs) |
+| Android: Google's SDK, the only file that knows it | [AdMobAdsService](Assets/Scripts/Services/Ads/AdMobAdsService.cs) |
+| Editor: a pretend ad that always pays | [DummyAdsService](Assets/Scripts/Services/Ads/DummyAdsService.cs) |
+| The rules of every "watch an ad for Cash" button | [RewardedOffer](Assets/Scripts/ScreenNavigation/RewardedAds/RewardedOffer.cs) |
+| Our place: the Victory screen | [WinAdController](Assets/Scripts/ScreenNavigation/Screens/Level/WinAdController.cs) |
+
+**The rules.** The button is off until an ad is ready. The Cash comes only in Google's reward callback, so closing the ad early pays nothing. One ad shows once, and the next one loads after it closes. Without internet the button stays off and the game still plays.
+
+**Notes.** Version, steps and one AI mistake: [INTEGRATION.md](INTEGRATION.md). What the SDK added to our app: [PERMISSIONS.md](PERMISSIONS.md). Why the ad sits there: [DECISIONS.md](DECISIONS.md).
 
 ## Milestone 8
 

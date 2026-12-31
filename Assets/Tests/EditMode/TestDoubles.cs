@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Game.Services.Ads;
 using Game.Services.Config;
 using Game.Services.Haptics;
 using Game.Services.Notifications;
@@ -53,6 +54,35 @@ namespace Game.ScreenNavigation.Tests
 
         public void ScheduleReminder() { }
         public void CancelAll() { }
+    }
+
+    /// <summary>Plays the role of the ad network: the test decides when an ad loads, pays and closes.</summary>
+    internal sealed class FakeAds : IAdsService
+    {
+        private Action reward;
+
+        public bool IsRewardedReady { get; private set; }
+        public bool IsShowing => reward != null;
+        public int ShowCount { get; private set; }
+        public event Action RewardedReadyChanged;
+
+        public void ShowRewarded(Action onReward)
+        {
+            if (!IsRewardedReady) return;
+            ShowCount++;
+            reward = onReward;
+            SetReady(false);
+        }
+
+        public void LoadAd() => SetReady(true);
+        public void EarnReward() => reward();
+        public void CloseAd() => reward = null;
+
+        private void SetReady(bool ready)
+        {
+            IsRewardedReady = ready;
+            RewardedReadyChanged?.Invoke();
+        }
     }
 
     /// <summary>Records where a controller asked to navigate, instead of showing screens.</summary>

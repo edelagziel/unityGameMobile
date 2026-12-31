@@ -36,6 +36,7 @@ namespace Game.ScreenNavigation.Tests
             Assign(level, "loseButton", loseButton);
             Assign(level, "resultPanel", Create<BattleResultPanel>(level.transform, "Result"));
             Assign(level, "pausePanel", Create<PausePanel>(level.transform, "Pause"));
+            Assign(level, "winAdButton", Create<RewardedAdButton>(level.transform, "Win ad"));
             Assign(level, "reminderQuestion", question);
             Assign(question, "yesButton", yesButton);
             Assign(question, "notNowButton", notNowButton);

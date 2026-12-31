@@ -66,6 +66,9 @@ namespace Game.ScreenNavigation.Tests
             var pausePanel = new GameObject("Pause").AddComponent<PausePanel>();
             pausePanel.transform.SetParent(level.transform);
             Assign(level, "pausePanel", pausePanel);
+            var winAdButton = new GameObject("Win ad").AddComponent<RewardedAdButton>();
+            winAdButton.transform.SetParent(resultPanel.transform);
+            Assign(level, "winAdButton", winAdButton);
 
             navigator = new RecordingNavigator();
             root.SetActive(true);

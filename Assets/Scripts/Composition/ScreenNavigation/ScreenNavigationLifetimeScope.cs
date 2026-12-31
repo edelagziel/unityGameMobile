@@ -31,6 +31,7 @@ namespace Game.ScreenNavigation
             builder.Register<RecipesModel>(Lifetime.Scoped);
             builder.Register<LevelModel>(Lifetime.Scoped);
             builder.Register<BattleRewardGranter>(Lifetime.Scoped);
+            builder.Register<RewardedOffer>(Lifetime.Transient); // every place with an ad gets its own offer
             builder.RegisterEntryPoint<MainMenuController>(Lifetime.Scoped).AsSelf();
             builder.RegisterEntryPoint<SettingsController>(Lifetime.Scoped).AsSelf();
             builder.RegisterEntryPoint<ShopController>(Lifetime.Scoped).AsSelf();
@@ -40,6 +41,7 @@ namespace Game.ScreenNavigation
             builder.RegisterEntryPoint<LevelController>(Lifetime.Scoped).AsSelf();
             builder.RegisterEntryPoint<PauseController>(Lifetime.Scoped).AsSelf();
             builder.RegisterEntryPoint<ReminderController>(Lifetime.Scoped).AsSelf();
+            builder.RegisterEntryPoint<WinAdController>(Lifetime.Scoped).AsSelf();
             builder.RegisterEntryPoint<ScreenNavigationInitializer>(Lifetime.Scoped);
 
             builder.Register<TabHighlightSelection>(Lifetime.Scoped);
